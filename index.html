@@ -1,0 +1,2982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#04060c">
+<title>Cosmo X</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+:root{--bg:#04060c;--blue:#2f7bff;--blue-d:#1a48c9;--cyan:#22d3ee;--txt:#e8f0ff;--muted:#7b8bad;--glass:rgba(13,21,37,.72);--stroke:rgba(110,170,255,.16);--ok:#22e0a1;--red:#ff6b8a}
+body{background:var(--bg);color:var(--txt);overflow:hidden;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;z-index:10}
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:#04060c}
+.bg-aurora{position:absolute;top:50%;left:50%;width:200vmax;height:200vmax;margin-left:-100vmax;margin-top:-100vmax;background:conic-gradient(from 0deg,#0a2a6e 0deg,#0a4a8a 70deg,#04060c 150deg,#1b4fff 230deg,#22d3ee 290deg,#0a2a6e 360deg);filter:blur(110px);opacity:.35;animation:auroraRotate 60s linear infinite}
+.bg-aurora-2{position:absolute;top:50%;left:50%;width:180vmax;height:180vmax;margin-left:-90vmax;margin-top:-90vmax;background:conic-gradient(from 180deg,#061a3a 0deg,#1b4fff 90deg,#04060c 180deg,#0a4a8a 270deg,#061a3a 360deg);filter:blur(130px);opacity:.28;animation:auroraRotate 85s linear infinite reverse}
+.bg-aurora-3{position:absolute;top:50%;left:50%;width:150vmax;height:150vmax;margin-left:-75vmax;margin-top:-75vmax;background:radial-gradient(circle at 30% 40%,rgba(34,211,238,.18) 0%,rgba(47,123,255,.08) 30%,transparent 60%),radial-gradient(circle at 70% 60%,rgba(90,60,255,.12) 0%,transparent 50%);filter:blur(90px);opacity:.7;animation:auroraPulse 22s ease-in-out infinite}
+@keyframes auroraRotate{to{transform:rotate(360deg)}}
+@keyframes auroraPulse{0%,100%{opacity:.5;transform:scale(1) translate(0,0)}50%{opacity:.9;transform:scale(1.15) translate(-3%,2%)}}
+#bg-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.85}
+.bg-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 40%,rgba(0,0,0,.5) 85%,rgba(0,0,0,.9) 100%)}
+.bg-grain{position:absolute;inset:0;pointer-events:none;opacity:.03;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence baseFrequency='0.9' numOctaves='2'/></filter><rect width='120' height='120' filter='url(%23n)'/></svg>")}
+#splash{position:fixed;inset:0;z-index:200;background:#04060c;overflow:hidden;transition:opacity .7s ease,transform .7s ease}
+#splash.fade{opacity:0;transform:scale(1.08);pointer-events:none}
+#splash-canvas{position:absolute;inset:0;width:100%;height:100%}
+.splash-content{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%) scale(.85);text-align:center;opacity:0;transition:opacity 1s ease,transform 1s cubic-bezier(.2,.9,.3,1.3);pointer-events:none;z-index:5}
+.splash-content.revealed{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.splash-brand{font-family:'Space Grotesk',sans-serif;font-size:44px;letter-spacing:.36em;margin:0;font-weight:700;background:linear-gradient(90deg,#8fd8ff,#fff,#22d3ee,#8fd8ff);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:titleShimmer 3s linear infinite;filter:drop-shadow(0 0 30px rgba(47,123,255,.8))}
+@keyframes titleShimmer{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+.splash-tag{margin:18px 0 0;font-size:12px;letter-spacing:.5em;text-transform:uppercase;color:rgba(140,190,255,.7);font-weight:500;opacity:0;animation:tagIn 1s 2.4s forwards}
+@keyframes tagIn{to{opacity:1}}
+#transition-overlay{position:fixed;inset:0;z-index:90;pointer-events:none}
+#transition-canvas{position:absolute;inset:0;width:100%;height:100%}
+#auth{z-index:30;display:grid;place-items:center;padding:20px}
+.auth-card{width:100%;max-width:400px;border-radius:28px;padding:30px 26px 26px;box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 60px rgba(47,123,255,.15),0 0 0 1px rgba(120,180,255,.08) inset;animation:cardIn .7s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+.auth-mark{display:flex;justify-content:center;margin-bottom:14px}
+.auth-card h2{margin:0 0 6px;font-family:'Space Grotesk',sans-serif;font-size:23px;text-align:center}
+.auth-card .sub{margin:0 0 22px;text-align:center;font-size:13.5px;color:var(--muted);line-height:1.5}
+.auth-card .sub b{color:#9fd4ff}
+.field{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.045);border:1px solid var(--stroke);border-radius:15px;padding:0 14px;height:54px;transition:.25s}
+.field:focus-within{border-color:rgba(47,123,255,.75);box-shadow:0 0 0 4px rgba(47,123,255,.14);background:rgba(47,123,255,.07)}
+.field .prefix{color:var(--muted);font-size:16px}
+.field input{background:none;border:0;outline:0;color:var(--txt);font-size:16px;font-family:inherit;height:100%;width:100%}
+.field .cc{width:44px;text-align:center;color:#9fd4ff;font-weight:600}
+.btn{width:100%;height:54px;margin-top:16px;border:0;border-radius:15px;cursor:pointer;font-family:inherit;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(135deg,#2f7bff,#1a48c9);box-shadow:0 12px 34px rgba(47,123,255,.42),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .16s,box-shadow .25s,filter .2s;position:relative;overflow:hidden}
+.btn::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.25) 50%,transparent 70%);transform:translateX(-100%);transition:transform .6s}
+.btn:hover::before{transform:translateX(100%)}
+.btn:hover{filter:brightness(1.1);box-shadow:0 16px 44px rgba(47,123,255,.6)}
+.btn:active{transform:scale(.975)}
+.btn.ghost{background:rgba(255,255,255,.05);border:1px solid var(--stroke);box-shadow:none;color:#bcd3f5}
+.btn.ghost:hover{background:rgba(255,80,110,.12);border-color:rgba(255,80,110,.4);color:#ff9db0}
+.btn.ghost::before{display:none}
+.hint{text-align:center;font-size:12.5px;color:var(--muted);margin:14px 0 0;line-height:1.6}
+.hint.link{cursor:pointer;color:#7fb4ff}
+.otp{display:flex;gap:8px;justify-content:center;margin:8px 0 4px}
+.otp input{width:46px;height:58px;text-align:center;font-size:22px;font-weight:700;font-family:'Space Grotesk',sans-serif;color:#cfe6ff;background:rgba(255,255,255,.045);border:1px solid var(--stroke);border-radius:14px;outline:0;transition:.2s all;caret-color:#2f7bff}
+.otp input:focus{border-color:rgba(47,123,255,.9);box-shadow:0 0 0 4px rgba(47,123,255,.16);background:rgba(47,123,255,.1);transform:translateY(-2px)}
+.otp input.filled{border-color:rgba(34,211,238,.55);color:#fff}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.logo-core{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:700;color:#8fd8ff;background:linear-gradient(150deg,#173a8c,#08122a 70%);border:1px solid rgba(130,195,255,.4);box-shadow:0 0 60px rgba(47,123,255,.5),inset 0 0 30px rgba(34,211,238,.22);animation:glowPulse 2.8s ease-in-out infinite}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 60px rgba(47,123,255,.45),inset 0 0 30px rgba(34,211,238,.2)}50%{box-shadow:0 0 110px rgba(47,123,255,.85),inset 0 0 44px rgba(34,211,238,.4)}}
+#app{z-index:12}
+.app-layout{position:absolute;inset:0;display:flex;z-index:12}
+.sidebar{width:230px;flex-shrink:0;display:flex;flex-direction:column;padding:20px 10px;background:rgba(4,6,14,.72);border-right:1px solid var(--stroke);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);z-index:15}
+.sidebar-brand{font-family:'Space Grotesk',sans-serif;font-size:19px;letter-spacing:.22em;font-weight:700;padding:8px 12px 22px;background:linear-gradient(90deg,#fff,#8fd8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sidebar-brand span{color:var(--cyan);-webkit-text-fill-color:var(--cyan)}
+.sidebar-nav{flex:1;display:flex;flex-direction:column;gap:6px;padding:0 4px}
+.nav-btn{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;border:1px solid transparent;background:transparent;color:#a8bdd9;cursor:pointer;font-family:inherit;font-size:14.5px;font-weight:500;transition:all .22s cubic-bezier(.2,.9,.3,1.1);position:relative;overflow:hidden;text-align:left}
+.nav-btn:hover{background:rgba(47,123,255,.1);color:#d8e8ff}
+.nav-btn.active{background:linear-gradient(90deg,rgba(47,123,255,.22),rgba(34,211,238,.08));color:#fff;border-color:rgba(47,123,255,.4);box-shadow:0 4px 20px rgba(47,123,255,.2)}
+.nav-btn.active::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:60%;background:linear-gradient(180deg,#2f7bff,#22d3ee);border-radius:0 3px 3px 0;box-shadow:0 0 10px #22d3ee}
+.nav-icon{font-size:20px;display:inline-flex;align-items:center;justify-content:center;width:24px;flex-shrink:0;transition:transform .3s cubic-bezier(.2,.9,.3,1.3)}
+.nav-btn:hover .nav-icon{transform:scale(1.2) rotate(-6deg)}
+.nav-btn.active .nav-icon{transform:scale(1.1);filter:drop-shadow(0 0 8px rgba(47,123,255,.8))}
+.nav-label{font-size:14px}
+#btn-profile{margin-top:auto}
+.nav-avatar-wrap{width:24px;height:24px;flex-shrink:0}
+.nav-avatar-wrap .avatar{width:24px;height:24px;font-size:9px;box-shadow:0 0 0 2px rgba(4,6,12,1),0 0 0 3px rgba(47,123,255,.55)}
+.main-area{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;padding:0 0 100px;animation:viewIn .4s cubic-bezier(.2,.9,.3,1.05) both}
+.view.hidden{display:none}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.view-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:calc(18px + env(safe-area-inset-top)) 22px 10px;flex-shrink:0}
+.view-header h2{margin:0;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;letter-spacing:.01em}
+.brand-mini{font-family:'Space Grotesk',sans-serif;font-size:18px;letter-spacing:.18em;font-weight:700;background:linear-gradient(90deg,#fff,#8fd8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-mini span{color:var(--cyan);-webkit-text-fill-color:var(--cyan)}
+.status{display:flex;align-items:center;gap:6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);background:rgba(255,255,255,.04);border:1px solid var(--stroke);padding:5px 10px;border-radius:20px}
+.status i{width:6px;height:6px;border-radius:50%;background:#f5b942;box-shadow:0 0 8px #f5b942}
+.status.on i{background:var(--ok);box-shadow:0 0 10px var(--ok);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.stories{display:flex;gap:14px;padding:8px 22px 14px;overflow-x:auto;flex-shrink:0;scrollbar-width:none}
+.stories::-webkit-scrollbar{display:none}
+.story-item{display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;flex-shrink:0;width:72px;animation:popIn .45s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes popIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+.story-ring{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(from 0deg,#2f7bff,#22d3ee,#6a2bff,#2f7bff);padding:2.5px;transition:transform .25s}
+.story-item:active .story-ring{transform:scale(.93)}
+.story-ring::after{content:"";position:absolute;inset:2.5px;border-radius:50%;background:#04060c}
+.story-ring .avatar{position:relative;z-index:1;width:60px;height:60px;font-size:17px;box-shadow:none}
+.story-item.mine .story-ring{background:rgba(120,180,255,.28)}
+.story-item.mine .story-ring::after{background:#08101f}
+.story-item span{font-size:10.5px;color:var(--muted);max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.story-plus{position:absolute;right:0;bottom:0;z-index:3;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#2f7bff,#22d3ee);display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff;border:2.5px solid #04060c;box-shadow:0 0 14px rgba(47,123,255,.8)}
+.list{flex:1;overflow-y:auto;padding:0 14px;scrollbar-width:thin}
+.list::-webkit-scrollbar{width:5px}
+.list::-webkit-scrollbar-thumb{background:rgba(120,180,255,.22);border-radius:6px}
+.chat-item{display:flex;align-items:center;gap:13px;padding:12px;border-radius:18px;cursor:pointer;transition:background .2s,transform .15s;animation:rowIn .4s cubic-bezier(.2,.9,.3,1.1) both;position:relative}
+@keyframes rowIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.chat-item:hover{background:rgba(255,255,255,.045)}
+.chat-item:active{transform:scale(.985);background:rgba(47,123,255,.1)}
+.chat-meta{flex:1;min-width:0}
+.chat-meta .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.chat-meta b{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-meta b .badge{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.05em;padding:2px 6px;border-radius:6px;background:rgba(47,123,255,.25);color:#8fd8ff;margin-left:6px;vertical-align:middle}
+.chat-meta small{font-size:11px;color:var(--muted);flex-shrink:0}
+.chat-meta p{margin:3px 0 0;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.unread{background:linear-gradient(135deg,#2f7bff,#22d3ee);color:#fff;font-size:10.5px;font-weight:700;min-width:20px;height:20px;border-radius:10px;display:grid;place-items:center;padding:0 6px;box-shadow:0 0 14px rgba(47,123,255,.7)}
+.delete-chat-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:rgba(255,80,110,.2);border:1px solid rgba(255,80,110,.3);color:#ff9db0;font-size:13px;display:none;place-items:center;cursor:pointer;transition:.2s;z-index:5}
+.chat-item:hover .delete-chat-btn,.chat-item:focus-within .delete-chat-btn,.chat-item.show-delete .delete-chat-btn{display:grid}
+.delete-chat-btn:hover{background:rgba(255,80,110,.5);color:#fff;transform:translateY(-50%) scale(1.1)}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;color:var(--muted);text-align:center;padding:40px 30px}
+.empty .orb{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;font-size:40px;background:radial-gradient(circle at 30% 30%,rgba(47,123,255,.35),rgba(34,211,238,.06));border:1px solid var(--stroke);box-shadow:0 0 60px rgba(47,123,255,.3);animation:glowPulse 3s ease-in-out infinite}
+.empty h4{margin:4px 0 0;color:#cfe2ff;font-size:16px;font-family:'Space Grotesk',sans-serif}
+.empty p{margin:0;font-size:13px;line-height:1.6;max-width:280px}
+.fab{position:absolute;right:24px;bottom:24px;width:60px;height:60px;border-radius:22px;border:0;cursor:pointer;font-size:28px;font-weight:300;color:#fff;z-index:30;display:grid;place-items:center;background:linear-gradient(140deg,#2f7bff,#1a48c9);box-shadow:0 16px 40px rgba(47,123,255,.5),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .2s cubic-bezier(.2,.9,.3,1.3),box-shadow .3s}
+.fab:hover{transform:scale(1.08) rotate(90deg);box-shadow:0 20px 54px rgba(47,123,255,.75)}
+.fab:active{transform:scale(.94)}
+#view-horoscoping{padding:0!important}
+@media (max-width:768px){#view-horoscoping{padding-bottom:66px!important}}
+.search-float{position:absolute;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:560px;z-index:20;background:rgba(13,21,37,.85);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);border:1px solid rgba(110,170,255,.25);border-radius:26px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:8px;height:54px;box-shadow:0 8px 32px rgba(0,0,0,.5),0 0 0 1px rgba(120,180,255,.05) inset}
+.search-float .search-icon{font-size:18px;opacity:.75;flex-shrink:0}
+.search-float #search-input{flex:1;background:none;border:0;outline:0;color:var(--txt);font-size:15px;font-family:inherit;height:100%;min-width:0}
+.search-float #search-input::placeholder{color:var(--muted)}
+.search-float #search-btn{height:40px;padding:0 18px;border:0;border-radius:20px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(135deg,#2f7bff,#1a48c9);box-shadow:0 6px 20px rgba(47,123,255,.4);transition:transform .15s;flex-shrink:0}
+.search-float #search-btn:active{transform:scale(.94)}
+.down-arrow{position:absolute;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:20;width:52px;height:52px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);background:linear-gradient(135deg,rgba(47,123,255,.92),rgba(34,211,238,.92));color:#fff;font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 8px 28px rgba(47,123,255,.55),0 0 0 1px rgba(255,255,255,.15) inset;display:grid;place-items:center;transition:all .22s cubic-bezier(.2,.9,.3,1.3);user-select:none}
+.down-arrow:hover{transform:translateY(3px) scale(1.06);box-shadow:0 12px 36px rgba(47,123,255,.75)}
+.down-arrow:active{transform:scale(.9)}
+.down-arrow.disabled{opacity:.25;pointer-events:none;transform:none}
+@media (max-width:768px){.down-arrow{bottom:calc(88px + env(safe-area-inset-bottom))}}
+
+/* ---------- Horoscoping / news feed ---------- */
+#horoscope-feed{flex:1;min-height:0;position:relative;overflow-y:scroll;overflow-x:hidden;scroll-snap-type:y mandatory;scrollbar-width:none;background:#000;overscroll-behavior:contain}
+#horoscope-feed::-webkit-scrollbar{display:none}
+.feed-card{position:relative;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
+.news-layout{position:absolute;inset:0;display:flex;flex-direction:column;background:linear-gradient(160deg,#0a1836 0%,#04060c 60%,#0a1428 100%);padding:calc(90px + env(safe-area-inset-top)) 28px 40px;overflow-y:auto}
+.news-badge{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:5px 10px;border-radius:8px;background:rgba(255,80,110,.2);border:1px solid rgba(255,80,110,.5);color:#ff9db0;margin-bottom:16px;align-self:flex-start}
+.news-image-wrap{width:100%;max-height:42vh;border-radius:16px;overflow:hidden;margin-bottom:20px;background:#000;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.news-image-wrap img{max-width:100%;max-height:42vh;width:auto;height:auto;object-fit:contain;display:block}
+.news-title{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;line-height:1.25;margin:0 0 12px;color:#fff}
+.news-source{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:20px;flex-wrap:wrap}
+.news-source .dot{width:4px;height:4px;border-radius:50%;background:var(--muted)}
+.news-summary{font-size:14px;line-height:1.65;color:#c8dcff;margin-bottom:20px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical}
+.news-open{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:14px;background:rgba(47,123,255,.2);border:1px solid rgba(47,123,255,.5);color:#8fd8ff;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;transition:.2s;align-self:flex-start;text-decoration:none}
+.news-open:hover{background:rgba(47,123,255,.4);border-color:rgba(47,123,255,.8);color:#fff}
+.feed-actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.feed-action{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);color:#fff;padding:8px 14px;border-radius:14px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:6px;backdrop-filter:blur(12px);transition:.2s}
+.feed-action:hover{background:rgba(47,123,255,.4);border-color:rgba(47,123,255,.7)}
+.feed-action.liked{background:rgba(255,80,110,.4);border-color:rgba(255,80,110,.7)}
+.feed-action .ic{font-size:15px}
+.feed-heart-burst{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);font-size:90px;pointer-events:none;opacity:0;filter:drop-shadow(0 0 24px rgba(255,80,110,.9));z-index:4}
+.feed-heart-burst.play{animation:heartBurst .9s cubic-bezier(.2,.9,.3,1.3) forwards}
+@keyframes heartBurst{0%{transform:translate(-50%,-50%) scale(0);opacity:0}30%{transform:translate(-50%,-50%) scale(1.25);opacity:1}100%{transform:translate(-50%,-70%) scale(1);opacity:0}}
+.feed-welcome,.feed-loading,.feed-empty{height:100%;width:100%;overflow-y:auto;padding:110px 20px 90px;display:flex;flex-direction:column;gap:26px;background:radial-gradient(900px 600px at 50% 20%,#0a1c3a 0%,#04060c 70%)}
+.feed-welcome .welcome-hero{text-align:center;padding:20px 10px}
+.feed-welcome .welcome-icon{font-size:64px;margin-bottom:14px;display:inline-block;filter:drop-shadow(0 0 24px rgba(47,123,255,.7));animation:floatIcon 3s ease-in-out infinite}
+@keyframes floatIcon{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}
+.feed-welcome h2{margin:0 0 10px;font-size:26px;font-family:'Space Grotesk',sans-serif;font-weight:700;background:linear-gradient(90deg,#fff,#8fd8ff,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.feed-welcome p{margin:0;color:var(--muted);font-size:14px;line-height:1.65;max-width:340px;margin-left:auto;margin-right:auto}
+.welcome-section-title{font-size:11px;text-transform:uppercase;letter-spacing:.18em;color:var(--muted);margin-bottom:12px;max-width:560px;margin-left:auto;margin-right:auto;width:100%}
+.welcome-chips{display:flex;flex-wrap:wrap;gap:8px;max-width:560px;margin:0 auto;width:100%}
+.trend-chip{font-size:12px;padding:9px 15px;border-radius:22px;background:linear-gradient(135deg,rgba(47,123,255,.18),rgba(34,211,238,.12));border:1px solid rgba(47,123,255,.4);color:#b8dcff;cursor:pointer;transition:.2s;font-family:inherit;font-weight:600;white-space:nowrap}
+.trend-chip:hover{background:linear-gradient(135deg,rgba(47,123,255,.4),rgba(34,211,238,.25));border-color:rgba(34,211,238,.75);color:#fff;transform:translateY(-2px);box-shadow:0 8px 22px rgba(47,123,255,.35)}
+.feed-loading{align-items:center;justify-content:center;gap:22px;color:var(--muted);text-align:center}
+.feed-loading .orbit{position:relative;width:130px;height:130px}
+.feed-loading .orbit-star{position:absolute;top:50%;left:50%;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff,#22d3ee);box-shadow:0 0 20px #22d3ee,0 0 44px rgba(47,123,255,.7);margin:-11px 0 0 -11px;animation:starPulse 1s ease-in-out infinite}
+@keyframes starPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.4)}}
+.feed-loading .orbit-ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(47,123,255,.4);border-top-color:#22d3ee;animation:spin 1.4s linear infinite}
+.feed-loading .orbit-ring2{position:absolute;inset:22px;border-radius:50%;border:1px solid rgba(47,123,255,.25);border-bottom-color:#2f7bff;animation:spin 2s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.feed-loading p{margin:0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#8fd8ff;animation:blink 1.8s infinite}
+.feed-loading .loading-sub{font-size:12px;letter-spacing:.04em;text-transform:none;color:var(--muted);animation:none;max-width:320px;line-height:1.6}
+.feed-empty{align-items:center;justify-content:center;text-align:center;gap:16px}
+.feed-empty .empty-icon{font-size:56px;opacity:.5}
+.feed-empty h3{margin:0;font-size:20px;font-family:'Space Grotesk',sans-serif}
+.feed-empty p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.6;max-width:340px}
+
+/* ---------- NEW: Reels / short-form video view ---------- */
+#view-reels{padding:0!important;background:#000}
+#reels-feed{flex:1;min-height:0;position:relative;overflow-y:scroll;overflow-x:hidden;scroll-snap-type:y mandatory;scrollbar-width:none;background:#000;overscroll-behavior:contain}
+#reels-feed::-webkit-scrollbar{display:none}
+.reel-card{position:relative;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.reel-media-wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#000;cursor:pointer}
+.reel-media-wrap video{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;background:#000}
+.reel-media-wrap iframe{width:100%;height:100%;border:0;background:#000}
+.reel-media-wrap img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block}
+.reel-play-badge{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:74px;height:74px;border-radius:50%;background:rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.5);display:grid;place-items:center;font-size:26px;color:#fff;pointer-events:none;opacity:0;transition:opacity .2s;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:3}
+.reel-media-wrap.paused .reel-play-badge{opacity:1}
+.reel-meta{position:absolute;left:0;right:0;bottom:0;padding:calc(20px + env(safe-area-inset-bottom)) 20px 24px;background:linear-gradient(0deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.55) 55%,transparent 100%);z-index:4;pointer-events:none}
+.reel-source{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:8px;background:rgba(47,123,255,.3);border:1px solid rgba(47,123,255,.55);color:#8fd8ff;margin-bottom:10px}
+.reel-source.raw{background:rgba(34,224,161,.22);border-color:rgba(34,224,161,.5);color:#9dffd8}
+.reel-title{font-size:16px;font-weight:700;line-height:1.35;color:#fff;margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.reel-sub{font-size:11.5px;color:rgba(255,255,255,.65);display:flex;gap:8px;flex-wrap:wrap}
+.reel-sub .dot{opacity:.6}
+.reel-open{position:absolute;top:calc(16px + env(safe-area-inset-top));right:16px;z-index:6;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.25);color:#fff;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:16px;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);text-decoration:none;transition:.2s}
+.reel-open:hover{background:rgba(47,123,255,.5);border-color:rgba(47,123,255,.8)}
+.reel-search{position:absolute;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:calc(100% - 80px);max-width:520px;z-index:20;background:rgba(13,21,37,.85);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);border:1px solid rgba(110,170,255,.25);border-radius:26px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:8px;height:50px;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+.reel-search input{flex:1;background:none;border:0;outline:0;color:var(--txt);font-size:14px;font-family:inherit;height:100%;min-width:0}
+.reel-search input::placeholder{color:var(--muted)}
+.reel-search button{height:36px;padding:0 16px;border:0;border-radius:18px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;color:#fff;background:linear-gradient(135deg,#2f7bff,#1a48c9);box-shadow:0 6px 20px rgba(47,123,255,.4);flex-shrink:0}
+/* ---------- Chat overlay ---------- */
+.overlay{z-index:60;background:radial-gradient(900px 600px at 20% -10%,rgba(12,28,61,.9) 0%,transparent 60%),rgba(4,6,12,.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);animation:slideIn .32s cubic-bezier(.2,.9,.3,1.05) both}
+@keyframes slideIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+.chat-head{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;flex-shrink:0;border-radius:0 0 22px 22px;border-top:0;border-left:0;border-right:0}
+.glass{background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%)}
+.icon-btn{background:rgba(255,255,255,.05);border:1px solid var(--stroke);color:#c8dcff;width:38px;height:38px;border-radius:12px;cursor:pointer;font-size:16px;display:grid;place-items:center;transition:.2s;flex-shrink:0}
+.icon-btn:hover{background:rgba(47,123,255,.2);border-color:rgba(47,123,255,.5)}
+.icon-btn:active{transform:scale(.92)}
+.chat-title{flex:1;min-width:0}
+.chat-title b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-title small{font-size:11.5px;color:var(--muted)}
+.conn-dot{width:9px;height:9px;border-radius:50%;background:#f5b942;box-shadow:0 0 10px #f5b942;flex-shrink:0}
+.conn-dot.on{background:var(--ok);box-shadow:0 0 12px var(--ok)}
+.msg-list{flex:1;overflow-y:auto;padding:18px 14px 12px;display:flex;flex-direction:column;gap:9px;scrollbar-width:thin}
+.msg-list::-webkit-scrollbar{width:5px}
+.msg-list::-webkit-scrollbar-thumb{background:rgba(120,180,255,.2);border-radius:6px}
+.msg{max-width:78%;padding:10px 14px;border-radius:19px;font-size:14.5px;line-height:1.45;word-wrap:break-word;position:relative;animation:msgIn .34s cubic-bezier(.2,.9,.3,1.25) both;cursor:pointer;-webkit-user-select:none;user-select:none}
+@keyframes msgIn{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
+.msg.me{margin-left:auto;background:linear-gradient(135deg,#2f7bff,#1a48c9);border-bottom-right-radius:6px;box-shadow:0 8px 26px rgba(47,123,255,.34)}
+.msg.them{background:rgba(255,255,255,.06);border:1px solid rgba(120,170,255,.14);border-bottom-left-radius:6px}
+.msg .t{display:block;font-size:10px;opacity:.6;margin-top:5px;text-align:right;letter-spacing:.03em}
+.msg img,.msg video{max-width:100%;border-radius:13px;display:block;margin-bottom:4px}
+.msg audio{width:260px;max-width:100%;height:44px;display:block;margin-bottom:4px;filter:invert(.9) hue-rotate(180deg)}
+.msg .filetag{display:flex;align-items:center;gap:8px;font-size:13px;opacity:.9}
+.msg-sender{font-size:11px;font-weight:700;color:#8fd8ff;margin-bottom:4px}
+.msg-reply-quote{border-left:2.5px solid rgba(255,255,255,.55);padding-left:8px;margin-bottom:7px;font-size:12px;line-height:1.3;opacity:.9}
+.msg.them .msg-reply-quote{border-left-color:rgba(47,123,255,.7)}
+.msg-reply-quote b{display:block;font-weight:700;color:#fff;margin-bottom:2px;font-size:11.5px}
+.msg-reply-quote span{display:block;color:rgba(255,255,255,.75);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:230px}
+.composer-wrap{display:flex;flex-direction:column;flex-shrink:0}
+.reply-preview{display:flex;align-items:center;gap:10px;padding:9px 14px;background:rgba(47,123,255,.14);border-top:1px solid rgba(47,123,255,.3);border-left:3px solid #2f7bff;font-size:12px;animation:slideUp .25s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes slideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.reply-preview-content{flex:1;min-width:0}
+.reply-preview b{display:block;font-size:11.5px;color:#8fd8ff;margin-bottom:2px}
+.reply-preview span{display:block;color:rgba(255,255,255,.8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+.reply-preview button{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:4px}
+.composer{display:flex;align-items:center;gap:9px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;border-bottom:0;border-left:0;border-right:0}
+.composer input[type=text]{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--stroke);border-radius:16px;height:46px;padding:0 16px;color:var(--txt);font-size:15px;font-family:inherit;outline:0;transition:.22s}
+.composer input[type=text]:focus{border-color:rgba(47,123,255,.7);box-shadow:0 0 0 4px rgba(47,123,255,.12);background:rgba(47,123,255,.08)}
+.send-btn{width:46px;height:46px;border-radius:16px;border:0;cursor:pointer;font-size:17px;color:#fff;flex-shrink:0;background:linear-gradient(135deg,#2f7bff,#1a48c9);box-shadow:0 8px 22px rgba(47,123,255,.45);transition:transform .16s,box-shadow .25s}
+.send-btn:hover{box-shadow:0 12px 30px rgba(47,123,255,.7)}
+.send-btn:active{transform:scale(.9)}
+
+/* ---------- Avatars ---------- */
+#my-avatar,.avatar{display:grid;place-items:center;border-radius:50%;font-weight:700;color:#fff;font-size:13px;letter-spacing:.03em;width:38px;height:38px;background-size:cover;background-position:center;background-repeat:no-repeat;box-shadow:0 0 0 2px rgba(4,6,12,1),0 0 0 3.5px rgba(47,123,255,.55),0 6px 18px rgba(0,0,0,.5)}
+.avatar.sm{width:34px;height:34px;font-size:12px}
+.avatar.lg{width:82px;height:82px;font-size:26px;box-shadow:0 0 0 3px rgba(4,6,12,1),0 0 0 5px rgba(47,123,255,.6),0 14px 40px rgba(47,123,255,.4)}
+
+/* ---------- Story viewer ---------- */
+#story-viewer{position:fixed;inset:0;z-index:120;background:#000;display:flex;flex-direction:column;animation:fadeIn .25s both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.story-bars{display:flex;gap:4px;padding:calc(12px + env(safe-area-inset-top)) 14px 0;position:relative;z-index:5}
+.story-bars i{flex:1;height:2.5px;border-radius:3px;background:rgba(255,255,255,.28);overflow:hidden}
+.story-bars i b{display:block;height:100%;width:0;background:#fff;border-radius:3px;box-shadow:0 0 8px #fff}
+.story-head{display:flex;align-items:center;gap:10px;padding:12px 16px;position:relative;z-index:5}
+.story-head b{font-size:14px}
+.story-head small{font-size:11.5px;color:rgba(255,255,255,.6)}
+.story-head button{margin-left:auto;background:none;border:0;color:#fff;font-size:20px;cursor:pointer;opacity:.8}
+.story-mid{position:relative;flex:1;min-height:0;display:flex}
+.story-body{flex:1;display:grid;place-items:center;overflow:hidden;padding:20px}
+.story-body img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.story-body video{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.story-body .audio-story{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;width:100%;height:100%;border-radius:16px;padding:40px}
+.story-body .audio-story .audio-icon{font-size:80px;filter:drop-shadow(0 0 30px rgba(255,255,255,.5));animation:pulseIcon 1.4s ease-in-out infinite}
+@keyframes pulseIcon{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.story-body .audio-story audio{width:100%;max-width:320px;filter:invert(.9) hue-rotate(180deg)}
+.story-mute{position:absolute;top:calc(64px + env(safe-area-inset-top));right:16px;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(8px);display:grid;place-items:center;font-size:16px;color:#fff;cursor:pointer;z-index:6;transition:.2s;user-select:none}
+.story-mute:hover{background:rgba(47,123,255,.55);border-color:rgba(47,123,255,.8)}
+.story-nav{position:absolute;top:0;bottom:0;width:35%;z-index:3;cursor:pointer}
+.story-nav.left{left:0}.story-nav.right{right:0}
+.story-bottom{background:linear-gradient(0deg,rgba(0,0,0,.96),rgba(0,0,0,.65));flex-shrink:0}
+.story-comments{max-height:140px;overflow-y:auto;padding:8px 16px 4px;display:none}
+.story-comment{font-size:12.5px;line-height:1.5;padding:4px 0;color:rgba(255,255,255,.92);animation:msgIn .3s cubic-bezier(.2,.9,.3,1.2) both}
+.story-comment b{color:#8fd8ff;font-weight:700;margin-right:6px}
+.story-footer{display:flex;gap:8px;align-items:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.1)}
+.story-like-btn{background:none;border:0;color:#fff;cursor:pointer;display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:10px;font-size:13px;font-weight:600;transition:.2s;font-family:inherit}
+.story-like-btn:hover{background:rgba(255,255,255,.08)}
+.story-like-btn.liked{color:var(--red)}
+.story-like-btn .heart{font-size:18px}
+#story-comment-input{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:20px;height:38px;padding:0 14px;color:#fff;font-size:13px;font-family:inherit;outline:0;transition:.2s}
+#story-comment-input:focus{border-color:rgba(47,123,255,.6);background:rgba(47,123,255,.1)}
+#story-comment-send{width:38px;height:38px;border-radius:50%;border:0;color:#fff;cursor:pointer;font-size:14px;background:linear-gradient(135deg,#2f7bff,#1a48c9);transition:transform .15s}
+#story-comment-send:active{transform:scale(.9)}
+
+/* ---------- Sheets ---------- */
+.sheet-wrap{position:fixed;inset:0;z-index:150;background:rgba(2,4,10,.7);backdrop-filter:blur(10px);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .22s both}
+.sheet{width:100%;max-width:480px;border-radius:28px 28px 0 0;padding:14px 22px calc(26px + env(safe-area-inset-bottom));animation:sheetUp .38s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+.grabber{width:42px;height:4px;border-radius:4px;background:rgba(150,190,255,.3);margin:0 auto 18px}
+.sheet h3{margin:0 0 16px;font-family:'Space Grotesk',sans-serif;font-size:18px;text-align:center}
+.sheet input,.sheet textarea{width:100%;margin-bottom:10px;padding:0 16px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--stroke);color:var(--txt);font-size:15px;font-family:inherit;outline:0;transition:.2s}
+.sheet input{height:50px}
+.sheet textarea{height:80px;padding:12px 16px;resize:none}
+.sheet input:focus,.sheet textarea:focus{border-color:rgba(47,123,255,.75);box-shadow:0 0 0 4px rgba(47,123,255,.13);background:rgba(47,123,255,.08)}
+.sheet-tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{flex:1;height:42px;border-radius:12px;border:1px solid var(--stroke);background:rgba(255,255,255,.04);color:var(--muted);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:.2s}
+.tab.active{background:rgba(47,123,255,.2);border-color:rgba(47,123,255,.5);color:#cfe2ff}
+.profile-head{display:flex;justify-content:center;margin-bottom:8px}
+.prof-row{display:flex;justify-content:space-between;align-items:center;padding:13px 2px;border-bottom:1px solid rgba(120,170,255,.1);font-size:13.5px;color:var(--muted)}
+.prof-row b{color:#cfe2ff;font-weight:600}
+.prof-row:last-of-type{margin-bottom:6px}
+#prof-avatar-wrap{cursor:pointer;position:relative;display:inline-block}
+#prof-avatar-wrap:active{transform:scale(.97);transition:transform .15s}
+.msg-action-preview{background:rgba(255,255,255,.05);border-left:3px solid #2f7bff;padding:10px 14px;border-radius:10px;margin-bottom:14px;font-size:13px;color:rgba(255,255,255,.85);line-height:1.4;max-height:100px;overflow:hidden}
+.msg-action-preview b{display:block;color:#8fd8ff;font-size:11.5px;margin-bottom:3px}
+.action-icon{display:inline-block;margin-right:8px}
+
+/* ---------- NEW: delete-chat confirm sheet ---------- */
+.del-confirm-text{text-align:center;font-size:13.5px;color:var(--muted);line-height:1.6;margin:0 0 18px;padding:0 6px}
+.del-confirm-text b{color:#ff9db0}
+.btn.danger{background:linear-gradient(135deg,#ff5a7a,#c9224a);box-shadow:0 12px 34px rgba(255,80,110,.42),inset 0 1px 0 rgba(255,255,255,.22)}
+.btn.danger:hover{filter:brightness(1.1);box-shadow:0 16px 44px rgba(255,80,110,.6)}
+
+/* ---------- Toasts ---------- */
+#toasts{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;flex-direction:column;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 14px 0;pointer-events:none}
+.toast{max-width:420px;width:100%;display:flex;align-items:center;gap:11px;padding:12px 16px;border-radius:18px;background:rgba(14,22,40,.94);border:1px solid rgba(120,180,255,.25);box-shadow:0 18px 50px rgba(0,0,0,.65),0 0 40px rgba(47,123,255,.18);backdrop-filter:blur(20px);animation:toastIn .45s cubic-bezier(.2,.9,.3,1.3) both;pointer-events:auto}
+.toast.out{animation:toastOut .35s ease forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(-26px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(-22px) scale(.95)}}
+.toast .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;flex-shrink:0;background:linear-gradient(135deg,#2f7bff,#22d3ee);box-shadow:0 0 20px rgba(47,123,255,.6)}
+.toast .tx{flex:1;min-width:0}
+.toast .tx b{display:block;font-size:12.5px;color:#dcebff}
+.toast .tx p{margin:1px 0 0;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast.sms .ic{background:linear-gradient(135deg,#22e0a1,#22d3ee)}
+.toast.sms .tx p{color:#bfffe6;font-size:13px;letter-spacing:.14em;font-weight:700;white-space:normal}
+.toast.warn .ic{background:linear-gradient(135deg,#ff8a4c,#ff6b8a)}
+
+/* ---------- Mobile ---------- */
+@media (max-width:768px){
+  .app-layout{flex-direction:column}
+  .sidebar{position:fixed;bottom:0;left:0;right:0;width:100%;height:66px;flex-direction:row;padding:6px 6px;border-right:0;border-top:1px solid var(--stroke);z-index:25}
+  .sidebar-brand{display:none}
+  .sidebar-nav{flex-direction:row;flex:1;gap:2px;padding:0}
+  .nav-btn{flex:1;flex-direction:column;gap:2px;padding:6px 2px;border-radius:12px;font-size:10px;justify-content:center;text-align:center}
+  .nav-btn.active::before{display:none}
+  .nav-icon{font-size:20px}
+  .nav-label{font-size:9.5px;letter-spacing:.02em}
+  .nav-avatar-wrap{width:22px;height:22px}
+  .nav-avatar-wrap .avatar{width:22px;height:22px;font-size:8px}
+  #btn-profile{margin-top:0}
+  .main-area{padding-bottom:66px}
+  .view{padding-bottom:88px}
+  .fab{bottom:84px;right:18px;width:54px;height:54px;border-radius:18px;font-size:24px}
+  .view-header{padding:calc(14px + env(safe-area-inset-top)) 18px 10px}
+  .view-header h2{font-size:20px}
+  .stories{padding:8px 18px 14px}
+  .list{padding:0 10px}
+  .news-title{font-size:22px}
+  .reel-title{font-size:14.5px}
+  .reel-search{width:calc(100% - 72px);height:46px}
+  .delete-chat-btn{display:grid}
+}
+
+/* ---------- Raw CSS sidebar icons ---------- */
+.css-icon{position:relative;display:inline-block;width:22px;height:22px;flex:0 0 22px}
+.css-icon::before,.css-icon::after{content:"";position:absolute;box-sizing:border-box}
+.icon-chat::before{inset:2px;border:2px solid currentColor;border-radius:7px}
+.icon-chat::after{left:5px;bottom:-1px;width:8px;height:8px;background:currentColor;clip-path:polygon(0 0,100% 0,0 100%)}
+.icon-telescope::before{top:2px;left:3px;width:16px;height:7px;border:2px solid currentColor;border-radius:3px;transform:rotate(-28deg)}
+.icon-telescope::after{bottom:2px;left:9px;width:2px;height:9px;background:currentColor;border-radius:2px}
+.icon-reels::before{inset:2px;border:2px solid currentColor;border-radius:6px}
+.icon-reels::after{left:8px;top:7px;width:0;height:0;border-left:7px solid currentColor;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
+.icon-feed::before{inset:3px;border:2px solid currentColor;border-radius:50%;border-top-color:transparent;transform:rotate(35deg)}
+.icon-feed::after{top:8px;left:8px;width:6px;height:6px;background:currentColor;border-radius:50%}
+
+/* ---------- WhatsApp-style typing indicator ---------- */
+.typing-indicator{display:inline-flex;align-items:center;gap:5px;color:#7fd18a;font-weight:600;font-size:12px}
+.typing-indicator.hidden{display:none}
+.typing-dots{display:inline-flex;gap:3px}
+.typing-dots i{width:5px;height:5px;border-radius:50%;background:#7fd18a;animation:cxTyping 1.2s infinite ease-in-out}
+.typing-dots i:nth-child(2){animation-delay:.18s}
+.typing-dots i:nth-child(3){animation-delay:.36s}
+@keyframes cxTyping{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+
+</style>
+</head>
+<body>
+
+<div class="bg">
+  <div class="bg-aurora"></div><div class="bg-aurora-2"></div><div class="bg-aurora-3"></div>
+  <canvas id="bg-canvas"></canvas>
+  <div class="bg-vignette"></div><div class="bg-grain"></div>
+</div>
+
+<div id="splash">
+  <canvas id="splash-canvas"></canvas>
+  <div class="splash-content" id="splash-content">
+    <h1 class="splash-brand">COSMO X</h1>
+    <p class="splash-tag">messages beyond orbit</p>
+  </div>
+</div>
+
+<div id="transition-overlay" class="hidden"><canvas id="transition-canvas"></canvas></div>
+
+<div id="auth" class="screen hidden">
+  <div class="auth-card glass">
+    <div class="auth-mark"><div class="logo-core">X</div></div>
+    <div id="step-phone">
+      <h2>Sign in</h2>
+      <p class="sub">Enter your mobile number to continue</p>
+      <div class="field">
+        <span class="prefix">+</span>
+        <input id="cc" class="cc" value="91" inputmode="numeric" maxlength="3">
+        <input id="phone" placeholder="98765 43210" inputmode="numeric" maxlength="14">
+      </div>
+      <button class="btn" id="btn-send">Send verification code</button>
+      <p class="hint">We'll text a 6-digit code to verify the number.</p>
+    </div>
+    <div id="step-code" class="hidden">
+      <h2>Verify</h2>
+      <p class="sub">Code sent to <b id="num-shown"></b></p>
+      <div class="otp" id="otp">
+        <input maxlength="1" inputmode="numeric"><input maxlength="1" inputmode="numeric">
+        <input maxlength="1" inputmode="numeric"><input maxlength="1" inputmode="numeric">
+        <input maxlength="1" inputmode="numeric"><input maxlength="1" inputmode="numeric">
+      </div>
+      <button class="btn" id="btn-verify">Verify &amp; enter</button>
+      <p class="hint"><span id="resend-wrap">Resend in <b id="timer">30</b>s</span></p>
+      <p class="hint link" id="btn-back">← Change number</p>
+    </div>
+  </div>
+</div>
+<div id="app" class="hidden">
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">COSMO <span>X</span></div>
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" data-view="chats"><span class="nav-icon css-icon icon-chat" aria-hidden="true"></span><span class="nav-label">Messages</span></button>
+        <button class="nav-btn" data-view="horoscoping"><span class="nav-icon css-icon icon-telescope" aria-hidden="true"></span><span class="nav-label">Horoscoping</span></button>
+        <button class="nav-btn" data-view="reels"><span class="nav-icon css-icon icon-reels" aria-hidden="true"></span><span class="nav-label">Reels</span></button>
+        <button class="nav-btn" data-view="feed"><span class="nav-icon css-icon icon-feed" aria-hidden="true"></span><span class="nav-label">My Feed</span></button>
+        <button class="nav-btn" id="btn-profile"><span class="nav-avatar-wrap"><span id="my-avatar" class="avatar">CX</span></span><span class="nav-label">Profile</span></button>
+      </nav>
+    </aside>
+
+    <main class="main-area">
+      <!-- ===== CHATS ===== -->
+      <section class="view" id="view-chats">
+        <header class="view-header">
+          <div class="brand-mini">COSMO <span>X</span></div>
+          <div class="status" id="status"><i></i><span>connecting</span></div>
+        </header>
+        <div class="stories" id="stories"></div>
+        <div class="list" id="chat-list"></div>
+        <button class="fab" id="fab" title="New chat or group">+</button>
+      </section>
+
+      <!-- ===== HOROSCOPING ===== -->
+      <section class="view hidden" id="view-horoscoping">
+        <div id="horoscope-feed"></div>
+        <div class="search-float">
+          <span class="search-icon">🔭</span>
+          <input id="search-input" placeholder="Search any topic..." autocomplete="off">
+          <button id="search-btn">Search</button>
+        </div>
+        <button class="down-arrow hidden" id="down-arrow" title="Next article">↓</button>
+      </section>
+
+      <!-- ===== REELS (NEW) ===== -->
+      <section class="view hidden" id="view-reels">
+        <div id="reels-feed"></div>
+        <div class="reel-search">
+          <input id="reel-search-input" placeholder="Search videos: football match yesterday..." autocomplete="off">
+          <button id="reel-search-btn">Search</button>
+        </div>
+      </section>
+
+      <!-- ===== MY FEED ===== -->
+      <section class="view hidden" id="view-feed">
+        <header class="view-header"><h2>My Feed</h2></header>
+        <div class="feed-scroll" id="personal-feed">
+          <div class="feed-inner" id="personal-inner" style="padding:0 20px"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<div id="chat" class="screen overlay hidden">
+  <header class="chat-head glass">
+    <button class="icon-btn" id="chat-back">←</button>
+    <div class="avatar sm" id="chat-avatar">?</div>
+    <div class="chat-title"><b id="chat-name">—</b><small id="chat-sub">—</small><small id="chat-typing" class="typing-indicator hidden">typing<span class="typing-dots"><i></i><i></i><i></i></span></small></div>
+    <div class="conn-dot" id="chat-conn"></div>
+  </header>
+  <div class="msg-list" id="msg-list"></div>
+  <div class="composer-wrap">
+    <div class="reply-preview hidden" id="reply-preview">
+      <div class="reply-preview-content"><b id="reply-preview-name"></b><span id="reply-preview-text"></span></div>
+      <button id="reply-cancel">✕</button>
+    </div>
+    <div class="composer glass">
+      <button class="icon-btn" id="btn-attach" title="Attach photo / mp4 / mp3 (max 60 MB)">📎</button>
+      <input type="text" id="msg-input" placeholder="Message…" autocomplete="off">
+      <button class="send-btn" id="btn-send-msg">➤</button>
+    </div>
+  </div>
+  <input type="file" id="file-input" accept="video/*,audio/*,image/*" hidden>
+</div>
+
+<div id="story-viewer" class="hidden">
+  <div class="story-bars" id="story-bars"></div>
+  <div class="story-head">
+    <div class="avatar sm" id="story-avatar"></div>
+    <b id="story-name"></b><small id="story-time"></small>
+    <button id="story-close">✕</button>
+  </div>
+  <div class="story-mid">
+    <div class="story-body" id="story-body"></div>
+    <button class="story-mute hidden" id="story-mute">🔇</button>
+    <div class="story-nav left" id="story-prev"></div>
+    <div class="story-nav right" id="story-next"></div>
+  </div>
+  <div class="story-bottom">
+    <div class="story-comments" id="story-comments"></div>
+    <div class="story-footer">
+      <button class="story-like-btn" id="story-like-btn"><span class="heart" id="story-heart">🤍</span><span id="story-like-count">0</span></button>
+      <input id="story-comment-input" placeholder="Add a comment...">
+      <button id="story-comment-send">➤</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-wrap hidden" id="sheet-new">
+  <div class="sheet glass">
+    <div class="grabber"></div>
+    <div class="sheet-tabs">
+      <button class="tab active" data-tab="dm">Direct</button>
+      <button class="tab" data-tab="group">Group</button>
+    </div>
+    <div id="tab-dm">
+      <input id="new-cc" value="91" inputmode="numeric" maxlength="3" placeholder="Country code">
+      <input id="new-phone" inputmode="numeric" maxlength="14" placeholder="Phone number">
+      <input id="new-name" placeholder="Name (optional)">
+      <button class="btn" id="btn-start-chat">Start chat</button>
+    </div>
+    <div id="tab-group" class="hidden">
+      <input id="new-group-name" placeholder="Group name">
+      <input id="new-group-cc" value="91" inputmode="numeric" maxlength="3" placeholder="Country code">
+      <textarea id="new-group-members" placeholder="Member numbers separated by comma or space&#10;e.g. 919876543210, 919123456789"></textarea>
+      <button class="btn" id="btn-create-group">Create group</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-wrap hidden" id="sheet-profile">
+  <div class="sheet glass">
+    <div class="grabber"></div>
+    <div class="profile-head">
+      <div id="prof-avatar-wrap" title="Change profile photo">
+        <div class="avatar lg" id="prof-avatar">CX</div>
+        <button class="icon-btn" style="position:absolute;bottom:-4px;right:-4px;width:34px;height:34px;border-radius:50%;font-size:14px;background:linear-gradient(135deg,#2f7bff,#22d3ee);border:2.5px solid #04060c;cursor:pointer;">📷</button>
+      </div>
+    </div>
+    <p class="hint link" id="btn-remove-pfp" style="margin:-4px 0 12px;display:none;">Remove photo</p>
+    <input id="prof-name" placeholder="Your display name">
+    <div class="prof-row"><span>Phone</span><b id="prof-phone">—</b></div>
+    <div class="prof-row"><span>Sync</span><b id="prof-sync">—</b></div>
+    <button class="btn" id="btn-save-name">Save name</button>
+    <button class="btn ghost" id="btn-logout">Log out</button>
+  </div>
+</div>
+
+<div class="sheet-wrap hidden" id="sheet-msg-actions">
+  <div class="sheet glass">
+    <div class="grabber"></div>
+    <h3>Message</h3>
+    <div class="msg-action-preview" id="msg-action-preview"></div>
+    <button class="btn" id="action-reply"><span class="action-icon">↩</span>Reply</button>
+    <button class="btn ghost" id="action-cancel">Cancel</button>
+  </div>
+</div>
+
+<!-- NEW: delete-chat confirm sheet -->
+<div class="sheet-wrap hidden" id="sheet-del-chat">
+  <div class="sheet glass">
+    <div class="grabber"></div>
+    <h3>Delete chat?</h3>
+    <p class="del-confirm-text">This removes the conversation <b id="del-chat-name">—</b> from <b>this device only</b>. The other person keeps their copy.</p>
+    <button class="btn danger" id="btn-confirm-del-chat">Delete chat</button>
+    <button class="btn ghost" id="btn-cancel-del-chat">Cancel</button>
+  </div>
+</div>
+
+<input type="file" id="pfp-input" accept="image/*" hidden>
+<div id="toasts"></div>
+<script>
+/* ============================================================================
+   CONFIG  — change WORKER_URL once, after you deploy the Worker
+   ============================================================================ */
+const WORKER_URL = 'https://workers-playground-royal-limit-d126.project-go5-uraas.workers.dev';
+// Replace the line above with your deployed Worker URL, e.g.:
+// const WORKER_URL = 'https://workers-playground-mute-voice-6a32.project-go5-uraas.workers.dev/';
+
+/* ============================================================================
+   CORE
+   ============================================================================ */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+const now = () => Date.now();
+const DAY = 86400000;
+
+const MAX_FILE_SIZE   = 60 * 1024 * 1024;
+const MQTT_SYNC_LIMIT = 700 * 1024;
+const STORY_MAX_DIM   = 1600;
+const STORY_QUALITY   = 0.82;
+const BROKER_MAX_JSON = 950000;
+
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function timeStr(t) {
+  const d = new Date(t), n = new Date();
+  if (d.toDateString() === n.toDateString()) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+function hueFor(k) { let h = 0; for (const c of String(k)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+function avatarBg(k) { const h = hueFor(k); return `linear-gradient(140deg,hsl(${h} 88% 58%),hsl(${(h+60)%360} 90% 44%))`; }
+function groupAvatarBg(k) { const h = hueFor(k); return `linear-gradient(140deg,hsl(${(h+180)%360} 80% 55%),hsl(${(h+240)%360} 85% 42%))`; }
+function initials(name, phone) {
+  const src = (name && !/^\+?\d+$/.test(name)) ? name : (phone || name || '?');
+  return src.replace(/[^a-zA-Z0-9 ]/g, '').trim().slice(0, 2).toUpperCase() || 'CX';
+}
+function groupInitials(name) { return (name || 'G').replace(/[^a-zA-Z0-9 ]/g, '').trim().slice(0, 2).toUpperCase() || 'G'; }
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function hashCode(s) { let h = 0; for (let i = 0; i < String(s).length; i++) h = (h * 31 + String(s).charCodeAt(i)) | 0; return Math.abs(h); }
+
+/* ---------- Profile photos ---------- */
+const PFP_KEY = 'cosmox:pfp:';
+function getPFP(p) { return LS.get(PFP_KEY + p, null); }
+function setPFP(p, d) { LS.set(PFP_KEY + p, d); }
+function delPFP(p) { LS.del(PFP_KEY + p); }
+function setAvatar(el, key, name, phone) {
+  if (!el) return;
+  const pfp = getPFP(key);
+  if (pfp) { el.textContent = ''; el.style.background = `url('${pfp}') center/cover no-repeat`; }
+  else { el.textContent = initials(name, phone); el.style.backgroundImage = 'none'; el.style.background = avatarBg(key); }
+}
+function avatarStyleStr(phone, name) {
+  const pfp = getPFP(phone);
+  return pfp ? `background:url('${pfp}') center/cover no-repeat;` : `background:${avatarBg(phone)};`;
+}
+function avatarTextStr(phone, name) { return getPFP(phone) ? '' : esc(initials(name, phone)); }
+
+/* ---------- IndexedDB for media blobs ---------- */
+const MEDIA_DB = {
+  _db: null,
+  async open() {
+    if (this._db) return this._db;
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('cosmox_media_v1', 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains('blobs')) req.result.createObjectStore('blobs');
+      };
+      req.onsuccess = () => { this._db = req.result; resolve(this._db); };
+      req.onerror = () => reject(req.error);
+    });
+  },
+  async put(id, dataUrl) {
+    try {
+      const db = await this.open();
+      const blob = await (await fetch(dataUrl)).blob();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('blobs', 'readwrite');
+        tx.objectStore('blobs').put(blob, id);
+        tx.oncomplete = () => resolve(id);
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (e) { return null; }
+  },
+  async getBlob(id) {
+    try {
+      const db = await this.open();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('blobs', 'readonly');
+        const req = tx.objectStore('blobs').get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch { return null; }
+  },
+  async url(id) {
+    const blob = await this.getBlob(id);
+    return blob ? URL.createObjectURL(blob) : null;
+  }
+};
+const blobUrlCache = new Map();
+async function getBlobUrl(id) {
+  if (!id) return null;
+  if (blobUrlCache.has(id)) return blobUrlCache.get(id);
+  const url = await MEDIA_DB.url(id);
+  if (url) blobUrlCache.set(id, url);
+  return url;
+}
+async function resolveMediaUrl(m) {
+  if (m.syncData) return m.syncData;
+  if (m.media) return m.media;
+  if (m.mediaId) return await getBlobUrl(m.mediaId);
+  return null;
+}
+
+/* ---------- Sound + toast ---------- */
+let audioCtx = null;
+function blip(freq = 660) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.13, audioCtx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.28);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.3);
+  } catch {}
+}
+function toast(icon, title, body, cls = '', ttl = 4200) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + cls;
+  el.innerHTML = `<div class="ic">${icon}</div><div class="tx"><b>${esc(title)}</b><p>${esc(body)}</p></div>`;
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, ttl);
+}
+function smsToast(code) {
+  const el = document.createElement('div');
+  el.className = 'toast sms';
+  el.innerHTML = `<div class="ic">💬</div><div class="tx"><b>SMS · now</b><p>${code} is your Cosmo X code</p></div>`;
+  $('#toasts').appendChild(el);
+  blip(880);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 15000);
+}
+
+/* ---------- File / image readers ---------- */
+async function readImageResized(file, maxSize = 1600, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = () => { img.src = reader.result; };
+    reader.onerror = reject;
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#0a1224';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      } catch (e) { reject(e); }
+    };
+    img.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+function readFile(f) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = rej;
+    r.readAsDataURL(f);
+  });
+}
+/* ============================================================================
+   BACKGROUND CANVAS
+   ============================================================================ */
+function initBgCanvas() {
+  const canvas = $('#bg-canvas'); if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  let W, H, particles = [];
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.min(70, Math.max(35, Math.floor((W * H) / 24000)));
+    particles = Array.from({ length: count }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.28, vy: (Math.random() - 0.5) * 0.28,
+      size: 0.7 + Math.random() * 1.3, hue: 200 + Math.random() * 45, alpha: 0.3 + Math.random() * 0.5
+    }));
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of particles) {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < -10) p.x = W + 10; if (p.x > W + 10) p.x = -10;
+      if (p.y < -10) p.y = H + 10; if (p.y > H + 10) p.y = -10;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${p.hue}, 100%, 72%, ${p.alpha})`; ctx.fill();
+    }
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 13000) {
+          const a = (1 - d2 / 13000) * 0.16;
+          ctx.strokeStyle = `rgba(110, 180, 255, ${a})`;
+          ctx.beginPath(); ctx.moveTo(particles[i].x, particles[i].y); ctx.lineTo(particles[j].x, particles[j].y); ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  resize(); window.addEventListener('resize', resize); draw();
+}
+
+/* ============================================================================
+   SPLASH
+   ============================================================================ */
+function runSplash() {
+  const canvas = $('#splash-canvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let W, H;
+  function resize() { W = window.innerWidth; H = window.innerHeight; canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  resize(); window.addEventListener('resize', resize);
+  const start = performance.now();
+  const T_SHOT = 1100, T_FLASH = 1300, T_XFORM = 2100, T_END = 3400;
+  const xSize = Math.min(window.innerWidth, window.innerHeight) * 0.14;
+  const xParticles = [];
+  for (let i = 0; i < 80; i++) {
+    const t = i / 80;
+    const isMainDiag = i % 2 === 0;
+    const tx = isMainDiag ? W/2 + (t*2-1)*xSize : W/2 + (1-t*2)*xSize;
+    const ty = H/2 + (t*2-1)*xSize;
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 300 + Math.random() * 400;
+    xParticles.push({ x: W/2 + Math.cos(angle) * dist, y: H/2 + Math.sin(angle) * dist, tx, ty, hue: 190 + Math.random() * 60, size: 1.4 + Math.random() * 1.8 });
+  }
+  const stars = Array.from({ length: 100 }, (_, i) => ({ x: (i * 137.5) % W, y: (i * 73.3) % H, size: 0.6 + (i % 3) * 0.4, phase: Math.random() * 6.28 }));
+  function frame(t) {
+    const e = t - start;
+    ctx.clearRect(0, 0, W, H);
+    for (const s of stars) {
+      const a = 0.3 + 0.5 * (0.5 + 0.5 * Math.sin(e * 0.003 + s.phase));
+      ctx.fillStyle = `rgba(180, 220, 255, ${a})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2); ctx.fill();
+    }
+    if (e < T_SHOT) {
+      const p = e / T_SHOT, eased = p * p;
+      const s1x = -50 + (W/2 + 50) * eased, s1y = H * 0.1 + (H * 0.4) * eased;
+      drawShootingStar(ctx, s1x - (W * 0.15) * (1 - eased) - 60, s1y - (H * 0.12) * (1 - eased) - 40, s1x, s1y);
+      const s2x = W + 50 - (W/2 + 50) * eased, s2y = H * 0.9 - (H * 0.4) * eased;
+      drawShootingStar(ctx, s2x + (W * 0.15) * (1 - eased) + 60, s2y + (H * 0.12) * (1 - eased) + 40, s2x, s2y);
+    } else if (e < T_FLASH) {
+      const p = (e - T_SHOT) / (T_FLASH - T_SHOT);
+      const g = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W, H) * 0.6 * p);
+      g.addColorStop(0, `rgba(255, 255, 255, ${p})`); g.addColorStop(0.3, `rgba(160, 220, 255, ${p * 0.7})`);
+      g.addColorStop(0.7, `rgba(47, 123, 255, ${p * 0.3})`); g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    } else if (e < T_XFORM) {
+      const p = (e - T_FLASH) / (T_XFORM - T_FLASH);
+      if (p < 0.7) { const rp = p / 0.7; ctx.strokeStyle = `rgba(150, 210, 255, ${(1 - rp) * 0.7})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(W/2, H/2, rp * Math.max(W, H) * 0.8, 0, Math.PI * 2); ctx.stroke(); }
+      const ease = easeOutCubic(p);
+      for (const p2 of xParticles) {
+        const cx = p2.x + (p2.tx - p2.x) * ease, cy = p2.y + (p2.ty - p2.y) * ease;
+        ctx.shadowColor = `hsla(${p2.hue}, 100%, 70%, 1)`; ctx.shadowBlur = 14;
+        ctx.fillStyle = `hsla(${p2.hue}, 100%, 82%, ${0.5 + 0.5 * ease})`;
+        ctx.beginPath(); ctx.arc(cx, cy, p2.size, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      }
+    } else if (e < T_END) {
+      const pulse = 0.75 + 0.25 * Math.sin(e * 0.008);
+      ctx.strokeStyle = `rgba(120, 210, 255, ${pulse})`; ctx.lineWidth = 4; ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 50 * pulse;
+      ctx.beginPath(); ctx.moveTo(W/2 - xSize, H/2 - xSize); ctx.lineTo(W/2 + xSize, H/2 + xSize); ctx.moveTo(W/2 + xSize, H/2 - xSize); ctx.lineTo(W/2 - xSize, H/2 + xSize); ctx.stroke(); ctx.shadowBlur = 0;
+      for (const p2 of xParticles) { ctx.fillStyle = `hsla(${p2.hue}, 100%, 88%, ${pulse})`; ctx.beginPath(); ctx.arc(p2.tx, p2.ty, p2.size * 1.15, 0, Math.PI * 2); ctx.fill(); }
+    } else return;
+    requestAnimationFrame(frame);
+  }
+  function drawShootingStar(c, tailX, tailY, x, y) {
+    const grad = c.createLinearGradient(tailX, tailY, x, y);
+    grad.addColorStop(0, 'rgba(47, 123, 255, 0)'); grad.addColorStop(0.7, 'rgba(100, 180, 255, 0.6)'); grad.addColorStop(1, 'rgba(230, 245, 255, 1)');
+    c.strokeStyle = grad; c.lineWidth = 3; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(tailX, tailY); c.lineTo(x, y); c.stroke();
+    c.shadowColor = '#8fd8ff'; c.shadowBlur = 25; c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(x, y, 3.2, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+  }
+  requestAnimationFrame(frame);
+  setTimeout(() => { $('#splash-content').classList.add('revealed'); }, 1900);
+  setTimeout(() => { boot(); $('#splash').classList.add('fade'); }, 3100);
+  setTimeout(() => { $('#splash').classList.add('hidden'); }, 3800);
+}
+
+/* ============================================================================
+   TRANSITIONS
+   ============================================================================ */
+let transitionLocked = false;
+function playTransition(type, then) {
+  if (transitionLocked) { if (then) then(); return; }
+  transitionLocked = true;
+  const overlay = $('#transition-overlay');
+  overlay.classList.remove('hidden');
+  const canvas = $('#transition-canvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = window.innerWidth, H = window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const start = performance.now(), DURATION = 620;
+  let particles = [];
+  if (type === 'chats') {
+    for (let i = 0; i < 60; i++) particles.push({ x: Math.random() * W, y: -Math.random() * H * 0.5 - 40, vy: 12 + Math.random() * 10, vx: (Math.random() - 0.5) * 2, len: 24 + Math.random() * 34, hue: 195 + Math.random() * 50 });
+  } else if (type === 'horoscoping') {
+    const cx = W / 2, cy = H / 2;
+    for (let i = 0; i < 90; i++) particles.push({ cx, cy, angle: (i / 90) * Math.PI * 6 + Math.random() * 0.4, r: Math.max(W, H) * 0.55 + Math.random() * 140, rSpeed: 3 + Math.random() * 3, angleSpeed: 0.06 + Math.random() * 0.04, hue: 190 + Math.random() * 70, size: 1 + Math.random() * 2 });
+  } else {
+    for (let b = 0; b < 7; b++) {
+      const bx = W * (0.1 + Math.random() * 0.8), by = H * (0.1 + Math.random() * 0.8);
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; particles.push({ x: bx, y: by, vx: Math.cos(a) * (2 + Math.random() * 4), vy: Math.sin(a) * (2 + Math.random() * 4), life: 1, hue: 180 + Math.random() * 100, size: 1 + Math.random() * 2 }); }
+    }
+  }
+  let last = start;
+  function frame(t) {
+    const e = t - start;
+    const dt = Math.max(0.5, Math.min(2, (t - last) / 16.67));
+    last = t;
+    ctx.clearRect(0, 0, W, H);
+    if (type === 'chats') {
+      for (const p of particles) {
+        p.x += p.vx * dt; p.y += p.vy * dt; if (p.y > H + 60) continue;
+        const grad = ctx.createLinearGradient(p.x, p.y - p.len, p.x, p.y);
+        grad.addColorStop(0, `hsla(${p.hue}, 100%, 70%, 0)`); grad.addColorStop(1, `hsla(${p.hue}, 100%, 82%, 0.95)`);
+        ctx.strokeStyle = grad; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p.x, p.y - p.len); ctx.lineTo(p.x, p.y); ctx.stroke();
+        ctx.fillStyle = `hsla(${p.hue}, 100%, 88%, 1)`; ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (type === 'horoscoping') {
+      for (const p of particles) {
+        p.r = Math.max(15, p.r - p.rSpeed * dt * 4); p.angle += p.angleSpeed * dt;
+        const x = p.cx + Math.cos(p.angle) * p.r, y = p.cy + Math.sin(p.angle) * p.r;
+        const alpha = Math.min(1, p.r / (Math.max(W, H) * 0.55));
+        ctx.fillStyle = `hsla(${p.hue}, 100%, 78%, ${alpha})`; ctx.beginPath(); ctx.arc(x, y, p.size, 0, Math.PI * 2); ctx.fill();
+        const tx = p.cx + Math.cos(p.angle - 0.12) * (p.r + 16), ty = p.cy + Math.sin(p.angle - 0.12) * (p.r + 16);
+        ctx.strokeStyle = `hsla(${p.hue}, 100%, 70%, ${alpha * 0.45})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke();
+      }
+    } else {
+      for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.025 * dt; p.vy += 0.04 * dt; if (p.life <= 0) continue; ctx.fillStyle = `hsla(${p.hue}, 100%, 82%, ${p.life})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2); ctx.fill(); }
+    }
+    if (e < DURATION) requestAnimationFrame(frame);
+    else { overlay.classList.add('hidden'); ctx.clearRect(0, 0, W, H); transitionLocked = false; if (then) then(); }
+  }
+  requestAnimationFrame(frame);
+}
+/* ============================================================================
+   NEWS FEED  (Horoscoping view)
+   ============================================================================ */
+async function buildNewsFeed(query) {
+  const res = await fetch(`${WORKER_URL}/api/news?q=${encodeURIComponent(query)}`);
+  if (!res.ok) throw new Error(`Worker ${res.status}`);
+  const data = await res.json();
+
+  if (!data.articles || !data.articles.length) return [];
+
+  return data.articles.map(a => {
+    let ts = now();
+    if (a.seendate) {
+      const m = String(a.seendate).match(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/);
+      if (m) ts = Date.UTC(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +m[6]);
+      else { const parsed = Date.parse(a.seendate); if (!isNaN(parsed)) ts = parsed; }
+    }
+    return {
+      id: 'news-' + hashCode(a.url || a.title || ''),
+      type: 'news',
+      title: a.title || 'Untitled',
+      url: a.url || '#',
+      domain: a.domain || 'news',
+      seendate: ts,
+      image: a.socialimage || a.imageUrl || null,
+      summary: a.summary || '',
+      source: data.source || 'News'
+    };
+  });
+}
+
+function placeholderImage(title, id) {
+  const hue = hueFor(title + id);
+  const shortTitle = esc(String(title).slice(0, 42));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="hsl(${hue} 70% 30%)"/><stop offset="1" stop-color="hsl(${(hue+60)%360} 70% 18%)"/>
+    </linearGradient></defs>
+    <rect width="800" height="500" fill="url(#g)"/>
+    <text x="400" y="250" fill="rgba(255,255,255,0.9)" font-family="sans-serif" font-size="28" text-anchor="middle" font-weight="700">${shortTitle}</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+/* ---------- Liked-articles store (local copy of *your* likes) ---------- */
+const LIKED_ARTICLES_KEY = 'cosmox:liked-articles';
+function getLikedArticles() { return LS.get(LIKED_ARTICLES_KEY, {}); }
+function saveLikedArticle(article) { const l = getLikedArticles(); l[article.id] = article; LS.set(LIKED_ARTICLES_KEY, l); }
+function removeLikedArticle(id) { const l = getLikedArticles(); delete l[id]; LS.set(LIKED_ARTICLES_KEY, l); }
+function isArticleLiked(id) { return !!getLikedArticles()[id]; }
+
+/* ---------- Render news cards ---------- */
+function renderFeedCards(container, articles) {
+  const html = articles.map(a => {
+    const liked = isArticleLiked(a.id);
+    const img = a.image || placeholderImage(a.title, a.id);
+    return `
+    <article class="feed-card news-card" data-id="${esc(a.id)}">
+      <div class="news-layout">
+        <div class="news-badge">📰 ${esc(a.domain)}</div>
+        <div class="news-image-wrap"><img src="${esc(img)}" alt="" loading="lazy"
+          onerror="this.onerror=null;this.src='${placeholderImage(a.title, a.id)}'"></div>
+        <h2 class="news-title">${esc(a.title)}</h2>
+        <div class="news-source">
+          <span>${esc(a.source)}</span>
+          ${a.seendate ? `<span class="dot"></span><span>${timeStr(a.seendate)}</span>` : ''}
+        </div>
+        ${a.summary ? `<div class="news-summary">${esc(a.summary)}</div>` : ''}
+        <a class="news-open" href="${esc(a.url)}" target="_blank" rel="noopener">Read full article ↗</a>
+        <div class="feed-actions">
+          <button class="feed-action like ${liked ? 'liked' : ''}" data-id="${esc(a.id)}" data-act="like">
+            <span class="ic">${liked ? '❤️' : '🤍'}</span><span class="cnt">${liked ? 1 : 0}</span>
+          </button>
+          <button class="feed-action" data-id="${esc(a.id)}" data-act="comment">
+            <span class="ic">💬</span>Comment
+          </button>
+        </div>
+      </div>
+      <div class="feed-heart-burst">❤️</div>
+    </article>`;
+  }).join('');
+  container.innerHTML = html;
+
+  container.querySelectorAll('.feed-card').forEach(card => {
+    const id = card.dataset.id;
+    const likeBtn = card.querySelector('.feed-action.like');
+    if (likeBtn) likeBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const article = articles.find(a => a.id === id);
+      if (!article) return;
+      const wasLiked = isArticleLiked(id);
+      if (wasLiked) removeLikedArticle(id); else saveLikedArticle(article);
+      likeBtn.classList.toggle('liked', !wasLiked);
+      likeBtn.querySelector('.ic').textContent = !wasLiked ? '❤️' : '🤍';
+      likeBtn.querySelector('.cnt').textContent = !wasLiked ? 1 : 0;
+      // Broadcast to the social feed over MQTT (function defined in Part 16)
+      if (typeof broadcastFeedLike === 'function') broadcastFeedLike(article, !wasLiked);
+      if (!wasLiked) {
+        const burst = card.querySelector('.feed-heart-burst');
+        if (burst) { burst.classList.add('play'); setTimeout(() => burst.classList.remove('play'), 900); }
+        blip(880);
+      }
+    });
+    const cBtn = card.querySelector('.feed-action[data-act="comment"]');
+    if (cBtn) cBtn.addEventListener('click', () => toast('💬', 'Comments', 'Coming soon'));
+  });
+
+  updateDownArrow();
+}
+
+/* ---------- Down-arrow scroll helpers ---------- */
+function updateDownArrow() {
+  const arrow = $('#down-arrow'), feed = $('#horoscope-feed');
+  if (!arrow || !feed) return;
+  const cards = feed.querySelectorAll('.feed-card');
+  if (!cards.length) { arrow.classList.add('hidden'); return; }
+  arrow.classList.remove('hidden');
+  const feedRect = feed.getBoundingClientRect();
+  let idx = 0;
+  for (let i = 0; i < cards.length; i++) {
+    const r = cards[i].getBoundingClientRect();
+    if (r.top >= feedRect.top - 20 && r.top < feedRect.top + feedRect.height * 0.5) { idx = i; break; }
+  }
+  arrow.classList.toggle('disabled', idx >= cards.length - 1);
+}
+function scrollToNext() {
+  const feed = $('#horoscope-feed'), cards = feed.querySelectorAll('.feed-card');
+  if (!cards.length) return;
+  const feedRect = feed.getBoundingClientRect();
+  let idx = 0;
+  for (let i = 0; i < cards.length; i++) {
+    const r = cards[i].getBoundingClientRect();
+    if (r.top >= feedRect.top - 20 && r.top < feedRect.top + feedRect.height * 0.5) { idx = i; break; }
+  }
+  const next = Math.min(idx + 1, cards.length - 1);
+  if (next > idx) cards[next].scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('#down-arrow').addEventListener('click', scrollToNext);
+$('#horoscope-feed').addEventListener('scroll', () => updateDownArrow(), { passive: true });
+
+/* ---------- View switching ---------- */
+let currentView = 'chats';
+function switchView(name) {
+  if (name === currentView) return;
+  const animType = name === 'chats' ? 'chats' : name === 'horoscoping' ? 'horoscoping' : name === 'reels' ? 'reels' : 'feed';
+  playTransition(animType, () => {
+    $$('.view').forEach(v => v.classList.add('hidden'));
+    const target = $(`#view-${name}`);
+    if (target) target.classList.remove('hidden');
+    $$('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+    currentView = name;
+    if (name === 'horoscoping' && !LS.get(SEARCHES_KEY, []).length) renderHoroscopingWelcome();
+    else if (name === 'feed') renderPersonalFeed();
+    else if (name === 'reels' && typeof renderReelsFeed === 'function') renderReelsFeed();
+  });
+}
+$$('.nav-btn[data-view]').forEach(btn => btn.addEventListener('click', () => { blip(760); switchView(btn.dataset.view); }));
+
+/* ---------- Trending + recent searches ---------- */
+const TRENDING_TOPICS = [
+  'Lionel Messi', 'Cristiano Ronaldo', 'World Cup', 'football', 'basketball',
+  'space', 'Mars', 'cats', 'dogs', 'music', 'travel', 'food', 'gaming',
+  'fashion', 'art', 'nature', 'cars', 'movies', 'fitness', 'technology',
+  'photography', 'coffee', 'sunset', 'ocean', 'mountains', 'architecture',
+  'breaking news', 'politics', 'climate', 'science', 'AI', 'election'
+];
+const SEARCHES_KEY = 'cosmox:searches';
+
+function renderHoroscopingWelcome() {
+  const feed = $('#horoscope-feed');
+  const trendChips = TRENDING_TOPICS.slice(0, 18).map(t => `<button class="trend-chip" data-query="${esc(t)}">${esc(t)}</button>`).join('');
+  const recent = LS.get(SEARCHES_KEY, []);
+  const recentChips = recent.slice(-6).reverse().map(t => `<button class="trend-chip" data-query="${esc(t)}">${esc(t)}</button>`).join('');
+  feed.innerHTML = `
+    <div class="feed-welcome">
+      <div class="welcome-hero">
+        <div class="welcome-icon">🔭</div>
+        <h2>Explore the Cosmos</h2>
+        <p>Search any topic — get real articles and images about it from the news engine.</p>
+      </div>
+      <div><div class="welcome-section-title">Trending now</div><div class="welcome-chips">${trendChips}</div></div>
+      ${recentChips ? `<div><div class="welcome-section-title">Recent</div><div class="welcome-chips">${recentChips}</div></div>` : ''}
+    </div>`;
+  feed.querySelectorAll('.trend-chip').forEach(c => c.onclick = () => { $('#search-input').value = c.dataset.query; doSearch(); });
+  $('#down-arrow').classList.add('hidden');
+}
+
+function showFeedLoading(query) {
+  $('#horoscope-feed').innerHTML = `
+    <div class="feed-loading">
+      <div class="orbit"><div class="orbit-star"></div><div class="orbit-ring"></div><div class="orbit-ring2"></div></div>
+      <p>Searching "${esc(query)}"</p>
+      <p class="loading-sub">Querying news networks…</p>
+    </div>`;
+  $('#down-arrow').classList.add('hidden');
+}
+
+async function doSearch() {
+  const q = ($('#search-input').value || '').trim();
+  if (!q) { toast('🔭', 'Enter a topic', 'Type something to explore'); return; }
+  const arr = LS.get(SEARCHES_KEY, []) || [];
+  if (!arr.includes(q)) arr.push(q);
+  if (arr.length > 15) arr.shift();
+  LS.set(SEARCHES_KEY, arr);
+  blip(920);
+  showFeedLoading(q);
+
+  try {
+    const articles = await buildNewsFeed(q);
+    if (!articles.length) {
+      $('#horoscope-feed').innerHTML = `
+        <div class="feed-empty">
+          <div class="empty-icon">🌌</div>
+          <h3>No articles for "${esc(q)}"</h3>
+          <p>Try a simpler or more famous term — a person's name, a place, a sport, a company.</p>
+        </div>`;
+      $('#down-arrow').classList.add('hidden');
+      return;
+    }
+    const feed = $('#horoscope-feed');
+    feed.innerHTML = ''; feed.scrollTop = 0;
+    renderFeedCards(feed, articles);
+    toast('📰', articles.length + ' articles', `For "${q}"`);
+    blip(1020);
+  } catch (e) {
+    console.error('[Search] Fatal:', e);
+    $('#horoscope-feed').innerHTML = `
+      <div class="feed-empty">
+        <div class="empty-icon">⚠️</div>
+        <h3>Search failed</h3>
+        <p>Check your internet connection and try again.</p>
+      </div>`;
+    $('#down-arrow').classList.add('hidden');
+  }
+}
+$('#search-btn').onclick = doSearch;
+$('#search-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
+
+/* ---------- My Feed (placeholder — replaced with social version in Part 16) ---------- */
+function renderPersonalFeed() {
+  const inner = $('#personal-inner');
+  const liked = Object.values(getLikedArticles());
+  if (!liked.length) {
+    inner.innerHTML = `<div style="text-align:center;padding:60px 20px;color:var(--muted)">
+      <div style="font-size:56px;margin-bottom:16px;opacity:.5">❤️</div>
+      <h3 style="color:#cfe2ff;margin:0 0 8px;font-family:'Space Grotesk',sans-serif;font-size:20px">No liked articles yet</h3>
+      <p style="font-size:13.5px;line-height:1.6;max-width:300px;margin:0 auto">Like articles in Horoscoping and they'll appear here.</p>
+      <button class="btn" style="max-width:200px;margin:20px auto 0" onclick="document.querySelector('.nav-btn[data-view=horoscoping]').click()">Start Horoscoping</button>
+    </div>`;
+    return;
+  }
+  liked.sort((a, b) => (b.seendate || 0) - (a.seendate || 0));
+  inner.innerHTML = `<div style="padding:20px 0 10px;max-width:520px;margin:0 auto;width:100%"><div class="welcome-section-title">${liked.length} liked article${liked.length === 1 ? '' : 's'}</div></div><div id="personal-cards" style="max-width:520px;margin:0 auto;width:100%"></div>`;
+  const container = $('#personal-cards');
+  renderFeedCards(container, liked);
+  container.querySelectorAll('.feed-card').forEach(card => {
+    card.style.height = 'auto';
+    card.style.marginBottom = '16px';
+    card.style.borderRadius = '22px';
+    card.style.scrollSnapAlign = 'none';
+  });
+}
+/* ============================================================================
+   REELS  (short-form video view — NEW)
+   ============================================================================ */
+const REEL_SEARCHES_KEY = 'cosmox:reel-searches';
+const REEL_TRENDING = [
+  'football match yesterday', 'breaking news today', 'protest footage',
+  'spacex launch', 'wildfire raw footage', 'olympic highlights',
+  'storm damage', 'city drone view', 'wildlife encounter',
+  'tech launch event', 'election rally', 'volcano eruption',
+  'cooking technique', 'guitar solo', 'skateboard trick'
+];
+
+// Only one video should play at a time across the whole feed
+let currentPlayingReel = null;
+let reelsObserver = null;
+
+function renderReelsFeed() {
+  const feed = $('#reels-feed');
+  if (!feed) return;
+
+  const recent = LS.get(REEL_SEARCHES_KEY, []);
+  const hasResults = feed.querySelectorAll('.reel-card').length > 0;
+
+  // If we already have results, don't reset the view
+  if (hasResults) return;
+
+  const chips = REEL_TRENDING.map(t =>
+    `<button class="trend-chip" data-query="${esc(t)}">${esc(t)}</button>`
+  ).join('');
+  const recentChips = recent.slice(-6).reverse().map(t =>
+    `<button class="trend-chip" data-query="${esc(t)}">${esc(t)}</button>`
+  ).join('');
+
+  feed.innerHTML = `
+    <div class="feed-welcome">
+      <div class="welcome-hero">
+        <div class="welcome-icon">🎬</div>
+        <h2>Raw Reels</h2>
+        <p>Short-form video from licensed sources — news, sports, archives. No scraped or edited social content.</p>
+      </div>
+      <div><div class="welcome-section-title">Trending queries</div><div class="welcome-chips">${chips}</div></div>
+      ${recentChips ? `<div><div class="welcome-section-title">Recent</div><div class="welcome-chips">${recentChips}</div></div>` : ''}
+    </div>`;
+
+  feed.querySelectorAll('.trend-chip').forEach(c => {
+    c.onclick = () => { $('#reel-search-input').value = c.dataset.query; doReelSearch(); };
+  });
+}
+
+function showReelsLoading(query) {
+  const feed = $('#reels-feed');
+  if (!feed) return;
+  if (reelsObserver) { reelsObserver.disconnect(); reelsObserver = null; }
+  feed.innerHTML = `
+    <div class="feed-loading">
+      <div class="orbit"><div class="orbit-star"></div><div class="orbit-ring"></div><div class="orbit-ring2"></div></div>
+      <p>Finding reels for "${esc(query)}"</p>
+      <p class="loading-sub">Searching licensed video sources…</p>
+    </div>`;
+}
+
+async function doReelSearch() {
+  const input = $('#reel-search-input');
+  const q = (input.value || '').trim();
+  if (!q) { toast('🎬', 'Enter a topic', 'Type something to find video'); return; }
+
+  const arr = LS.get(REEL_SEARCHES_KEY, []) || [];
+  if (!arr.includes(q)) arr.push(q);
+  if (arr.length > 15) arr.shift();
+  LS.set(REEL_SEARCHES_KEY, arr);
+  blip(920);
+  showReelsLoading(q);
+
+  try {
+    const res = await fetch(`${WORKER_URL}/api/combined-videos?q=${encodeURIComponent(q)}`);
+    if (!res.ok) throw new Error(`Worker ${res.status}`);
+    const data = await res.json();
+    const videos = (data.videos || []).filter(v => v.videoUrl || v.embedUrl || v.thumbnail);
+
+    if (!videos.length) {
+      $('#reels-feed').innerHTML = `
+        <div class="feed-empty">
+          <div class="empty-icon">📭</div>
+          <h3>No reels for "${esc(q)}"</h3>
+          <p>Try a broader term. If your Worker has no KameraOne/Highlightly secrets set, only Library of Congress (historical) results are returned.</p>
+        </div>`;
+      return;
+    }
+
+    renderReelCards(videos);
+    toast('🎬', videos.length + ' reels', `For "${q}"`);
+    blip(1020);
+  } catch (e) {
+    console.error('[Reels] Fatal:', e);
+    $('#reels-feed').innerHTML = `
+      <div class="feed-empty">
+        <div class="empty-icon">⚠️</div>
+        <h3>Search failed</h3>
+        <p>Check your internet connection and that your Worker is deployed.</p>
+      </div>`;
+  }
+}
+
+function renderReelCards(videos) {
+  const feed = $('#reels-feed');
+  if (reelsObserver) { reelsObserver.disconnect(); reelsObserver = null; }
+
+  feed.innerHTML = videos.map((v, i) => {
+    const isEmbed = !!v.embedUrl && !v.videoUrl;
+    const srcAttr = v.videoUrl ? `src="${esc(v.videoUrl)}"` : '';
+    const posterAttr = v.thumbnail ? `poster="${esc(v.thumbnail)}"` : '';
+    const rawBadge = v.isRaw ? `<span class="reel-source raw">RAW</span>` : '';
+    const sourceLabel = esc(v.source || v.platform || 'video');
+    const dateStr = v.publishedAt ? timeStr(new Date(v.publishedAt).getTime() || now()) : '';
+    const openHref = v.videoUrl || v.embedUrl || '#';
+
+    const media = isEmbed
+      ? `<iframe src="${esc(v.embedUrl)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`
+      : `<video ${srcAttr} ${posterAttr} playsinline preload="metadata" controls
+           onerror="this.style.display='none';this.parentElement.insertAdjacentHTML('beforeend','<div style=\\'color:#7b8bad;padding:40px;text-align:center;font-size:13px\\'>Video unavailable</div>')"></video>`;
+
+    return `
+      <div class="reel-card" data-idx="${i}">
+        <div class="reel-media-wrap${isEmbed ? ' is-embed' : ''}" data-idx="${i}">
+          ${media}
+          ${!isEmbed ? `<div class="reel-play-badge">▶</div>` : ''}
+        </div>
+        <a class="reel-open" href="${esc(openHref)}" target="_blank" rel="noopener" title="Open source">↗</a>
+        <div class="reel-meta">
+          ${rawBadge}
+          <span class="reel-source">${sourceLabel}</span>
+          <h3 class="reel-title">${esc(v.title || 'Untitled')}</h3>
+          <div class="reel-sub">
+            ${dateStr ? `<span>${esc(dateStr)}</span>` : ''}
+            ${v.duration ? `<span class="dot">·</span><span>${esc(String(v.duration))}</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  // Wire up per-card interaction
+  feed.querySelectorAll('.reel-media-wrap').forEach(wrap => {
+    const video = wrap.querySelector('video');
+    if (!video) return; // iframe embeds handle their own play
+    const card = wrap.closest('.reel-card');
+
+    // Tap the video: toggle play/pause
+    video.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (video.paused) {
+        // Try to play WITH sound. If the browser blocks it, show badge.
+        video.muted = false;
+        playReelVideo(video);
+      } else {
+        video.pause();
+        wrap.classList.add('paused');
+      }
+    });
+
+    // If the browser blocked autoplay-with-sound, we may be in muted state.
+    // Clicking the play badge (visible when paused) always unmutes.
+    wrap.addEventListener('click', (e) => {
+      if (e.target === video) return;
+      if (video.paused) {
+        video.muted = false;
+        playReelVideo(video);
+      }
+    });
+  });
+
+  // Observe which card is in view — pause others, try to play current
+  if ('IntersectionObserver' in window) {
+    reelsObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        const card = entry.target;
+        const video = card.querySelector('video');
+        if (!video) return;
+        const wrap = card.querySelector('.reel-media-wrap');
+        if (entry.isIntersecting && entry.intersectionRatio > 0.6) {
+          // This card is the visible one
+          if (currentPlayingReel && currentPlayingReel !== video) {
+            try { currentPlayingReel.pause(); } catch {}
+            const prevWrap = currentPlayingReel.closest('.reel-media-wrap');
+            if (prevWrap) prevWrap.classList.add('paused');
+          }
+          currentPlayingReel = video;
+          // Try to autoplay. First try with sound (usually blocked by browser),
+          // then fall back to muted autoplay with badge shown.
+          video.muted = false;
+          playReelVideo(video).catch(() => {
+            video.muted = true;
+            video.play().then(() => {
+              // Muted autoplay worked; show badge so user knows to tap for sound
+              wrap.classList.add('paused');
+            }).catch(() => {
+              wrap.classList.add('paused');
+            });
+          });
+        } else if (!entry.isIntersecting || entry.intersectionRatio < 0.4) {
+          try { video.pause(); } catch {}
+          if (wrap) wrap.classList.add('paused');
+          if (currentPlayingReel === video) currentPlayingReel = null;
+        }
+      });
+    }, { threshold: [0, 0.4, 0.6, 1] });
+
+    feed.querySelectorAll('.reel-card').forEach(card => reelsObserver.observe(card));
+  }
+}
+
+function playReelVideo(video) {
+  // Pause any other playing video first
+  if (currentPlayingReel && currentPlayingReel !== video) {
+    try { currentPlayingReel.pause(); } catch {}
+  }
+  currentPlayingReel = video;
+  const wrap = video.closest('.reel-media-wrap');
+  return video.play().then(() => {
+    if (wrap) wrap.classList.remove('paused');
+  }).catch((err) => {
+    // Autoplay blocked (usually because sound is on and no user gesture yet)
+    if (wrap) wrap.classList.add('paused');
+    throw err;
+  });
+}
+
+// Search input handlers
+$('#reel-search-btn').addEventListener('click', doReelSearch);
+$('#reel-search-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); doReelSearch(); }
+});
+/* ============================================================================
+   STATE
+   ============================================================================ */
+let me = null;
+let DB = { chats: {}, groups: {}, stories: [], profile: null };
+let client = null, connected = false;
+let pending = null;
+let currentConvo = null;
+let replyContext = null;
+let msgActionTarget = null;
+let viewingStoryId = null;
+let resendTimer = null;
+
+function dbKey(phone) { return 'cosmox:db:' + phone; }
+function loadDB(phone) {
+  DB = LS.get(dbKey(phone), null) || { chats: {}, groups: {}, stories: [], profile: null };
+  DB.chats = DB.chats || {};
+  DB.groups = DB.groups || {};
+  DB.stories = DB.stories || [];
+  if (!DB.profile) DB.profile = { phone, name: 'Cosmo ' + phone.slice(-4) };
+  me = DB.profile; me.phone = phone;
+}
+function saveDB() {
+  if (!me) return;
+  try { localStorage.setItem(dbKey(me.phone), JSON.stringify(DB)); return; } catch {}
+  // Storage full — prune oldest stories
+  let pruned = 0;
+  while (DB.stories.length > 0) {
+    DB.stories.shift(); pruned++;
+    try {
+      localStorage.setItem(dbKey(me.phone), JSON.stringify(DB));
+      toast('⚠️', 'Storage full', pruned + ' old stories removed');
+      return;
+    } catch {}
+  }
+}
+
+/* ============================================================================
+   BOOT  (called from splash timeout)
+   ============================================================================ */
+function boot() {
+  const sess = LS.get('cosmox:session', null);
+  if (sess && sess.phone) {
+    me = sess; loadDB(sess.phone); openApp();
+  } else {
+    $('#auth').classList.remove('hidden');
+    const last = LS.get('cosmox:lastPhone', '');
+    if (last) $('#phone').value = last.slice(-10);
+  }
+}
+
+/* ============================================================================
+   AUTH  — phone + OTP
+   ============================================================================ */
+$('#phone').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); });
+$('#cc').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); });
+
+$('#btn-send').addEventListener('click', () => {
+  const cc = ($('#cc').value || '').replace(/\D/g, '');
+  const ph = ($('#phone').value || '').replace(/\D/g, '');
+  if (ph.length < 7 || ph.length > 13) {
+    $('#phone').parentElement.classList.add('shake');
+    setTimeout(() => $('#phone').parentElement.classList.remove('shake'), 450);
+    return;
+  }
+  const full = cc + ph;
+  pending = { phone: full, code: String(Math.floor(100000 + Math.random() * 900000)), exp: now() + 300000 };
+  $('#num-shown').textContent = '+' + full;
+  $('#step-phone').classList.add('hidden');
+  $('#step-code').classList.remove('hidden');
+  $$('#otp input').forEach(i => { i.value = ''; i.classList.remove('filled'); });
+  $$('#otp input')[0].focus();
+  setTimeout(() => smsToast(pending.code), 900);
+  startResend();
+});
+
+function startResend() {
+  clearInterval(resendTimer);
+  let t = 30;
+  $('#resend-wrap').innerHTML = 'Resend in <b id="timer">30</b>s';
+  resendTimer = setInterval(() => {
+    t--;
+    const el = $('#timer'); if (el) el.textContent = t;
+    if (t <= 0) {
+      clearInterval(resendTimer);
+      $('#resend-wrap').innerHTML = '<span class="link" id="btn-resend">Resend code</span>';
+      const r = $('#btn-resend');
+      if (r) r.onclick = () => {
+        pending.code = String(Math.floor(100000 + Math.random() * 900000));
+        pending.exp = now() + 300000;
+        setTimeout(() => smsToast(pending.code), 500);
+        startResend();
+      };
+    }
+  }, 1000);
+}
+
+$('#btn-back').addEventListener('click', () => {
+  clearInterval(resendTimer);
+  $('#step-code').classList.add('hidden');
+  $('#step-phone').classList.remove('hidden');
+});
+
+const otpInputs = $$('#otp input');
+otpInputs.forEach((inp, i) => {
+  inp.addEventListener('input', () => {
+    inp.value = inp.value.replace(/\D/g, '').slice(0, 1);
+    inp.classList.toggle('filled', !!inp.value);
+    if (inp.value && i < otpInputs.length - 1) otpInputs[i + 1].focus();
+    if (otpInputs.every(x => x.value)) verifyCode();
+  });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' && !inp.value && i > 0) {
+      otpInputs[i - 1].focus();
+      otpInputs[i - 1].value = '';
+      otpInputs[i - 1].classList.remove('filled');
+    }
+    if (e.key === 'Enter') verifyCode();
+  });
+  inp.addEventListener('paste', e => {
+    e.preventDefault();
+    const txt = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+    txt.split('').forEach((ch, k) => { if (otpInputs[k]) { otpInputs[k].value = ch; otpInputs[k].classList.add('filled'); } });
+    if (txt.length === 6) verifyCode();
+    else if (otpInputs[txt.length]) otpInputs[txt.length].focus();
+  });
+});
+$('#btn-verify').addEventListener('click', verifyCode);
+
+function verifyCode() {
+  if (!pending) return;
+  const entered = otpInputs.map(i => i.value).join('');
+  if (entered.length < 6) return;
+  if (now() > pending.exp) { toast('⏱', 'Code expired', 'Request a new one'); return; }
+  if (entered !== pending.code) {
+    $('#otp').classList.add('shake');
+    setTimeout(() => $('#otp').classList.remove('shake'), 450);
+    otpInputs.forEach(i => { i.value = ''; i.classList.remove('filled'); });
+    otpInputs[0].focus();
+    return;
+  }
+  const phone = pending.phone;
+  LS.set('cosmox:lastPhone', phone);
+  loadDB(phone);
+  LS.set('cosmox:session', { phone, name: me.name });
+  pending = null;
+  clearInterval(resendTimer);
+  $('#auth').classList.add('hidden');
+  openApp();
+  toast('🚀', 'Welcome to Cosmo X', 'Signed in as +' + phone);
+}
+
+function openApp() {
+  $('#auth').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+  setAvatar($('#my-avatar'), me.phone, me.name, me.phone);
+  renderStories();
+  renderChatList();
+  renderHoroscopingWelcome();
+  renderReelsFeed();
+  connectMQTT();
+}
+
+/* ============================================================================
+   MQTT CONNECTION
+   ============================================================================ */
+function connectMQTT() {
+  if (typeof mqtt === 'undefined') { setStatus(false, 'local only'); return; }
+  try {
+    client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+      clientId: 'cosmox_' + me.phone + '_' + Math.random().toString(16).slice(2, 8),
+      keepalive: 30, reconnectPeriod: 4000, connectTimeout: 10000, clean: true
+    });
+
+    client.on('connect', () => {
+      connected = true;
+      setStatus(true, 'synced');
+
+      // Existing topics
+      ['dm/' + me.phone, 'stories/+', 'pfp/+', 'storylike/+', 'storycomment/+']
+        .forEach(t => client.subscribe('cosmox/v1/' + t, { qos: 0 }));
+
+      // Group invitations
+      client.subscribe('cosmox/v1/groupinvite/' + me.phone + '/+', { qos: 0 });
+
+      // Group messages (only for groups we're in)
+      Object.keys(DB.groups || {}).forEach(gid =>
+        client.subscribe('cosmox/v1/groupmsg/' + gid, { qos: 0 })
+      );
+
+      // NEW: social feed likes — everyone's likes broadcast here
+      client.subscribe('cosmox/v1/feedlike/+', { qos: 0 });
+
+      // Typing indicators for direct chats
+      client.subscribe('cosmox/v1/typing/' + me.phone, { qos: 0 });
+
+      setTimeout(publishPFP, 800);
+    });
+
+    client.on('reconnect', () => setStatus(false, 'reconnecting'));
+    client.on('close', () => { connected = false; setStatus(false, 'offline'); });
+    client.on('error', () => setStatus(false, 'offline'));
+    client.on('message', onMQTT);
+  } catch { setStatus(false, 'local only'); }
+}
+
+function setStatus(on, label) {
+  const s = $('#status'); if (!s) return;
+  s.classList.toggle('on', !!on);
+  s.querySelector('span').textContent = label || (on ? 'synced' : 'offline');
+  const dot = $('#chat-conn'); if (dot) dot.classList.toggle('on', !!on);
+  const ps = $('#prof-sync'); if (ps) ps.textContent = on ? 'Connected' : (label || 'Offline');
+}
+
+/* ============================================================================
+   MQTT MESSAGE ROUTER
+   ============================================================================ */
+function onMQTT(topic, payload) {
+  let d; try { d = JSON.parse(payload.toString()); } catch { return; }
+  if (!d) return;
+
+  // ---- Profile pictures ----
+  if (topic.startsWith('cosmox/v1/pfp/')) {
+    if (!d.from || d.from === me.phone) return;
+    if (d.pfp === null || d.pfp === undefined) delPFP(d.from);
+    else if (typeof d.pfp === 'string' && d.pfp.length <= 250000) setPFP(d.from, d.pfp);
+    else return;
+    if (d.name) {
+      if (DB.chats[d.from]) DB.chats[d.from].name = d.name;
+      DB.stories.forEach(s => { if (s.from === d.from) s.fromName = d.name; });
+      saveDB();
+    }
+    renderChatList(); renderStories();
+    if (currentConvo && currentConvo.type === 'dm' && currentConvo.id === d.from) {
+      const c = DB.chats[d.from];
+      setAvatar($('#chat-avatar'), d.from, c ? c.name : d.name, d.from);
+    }
+    return;
+  }
+
+  // ---- Group invitations ----
+  if (topic.startsWith('cosmox/v1/groupinvite/')) {
+    if (!d.groupId || !d.members || !d.members.includes(me.phone) || DB.groups[d.groupId]) return;
+    DB.groups[d.groupId] = {
+      id: d.groupId, name: d.name || 'Group', members: d.members,
+      createdBy: d.createdBy, msgs: [], lastAt: now(), unread: 0
+    };
+    saveDB();
+    if (client && connected) client.subscribe('cosmox/v1/groupmsg/' + d.groupId, { qos: 0 });
+    renderChatList();
+    blip(620);
+    toast('👥', 'Added to ' + (d.name || 'a group'), 'by ' + (d.createdByName || ('+' + d.createdBy)));
+    return;
+  }
+
+  // ---- Group messages ----
+  if (topic.startsWith('cosmox/v1/groupmsg/')) {
+    const gid = topic.split('/').pop();
+    const group = DB.groups[gid];
+    if (!group || d.from === me.phone || group.msgs.some(m => m.id === d.id)) return;
+    if (d.syncData && d.mediaId) MEDIA_DB.put(d.mediaId, d.syncData).catch(() => {});
+    group.msgs.push(d);
+    group.msgs.sort((a, b) => a.at - b.at);
+    group.lastAt = Math.max(group.lastAt || 0, d.at || now());
+    if (currentConvo && currentConvo.type === 'group' && currentConvo.id === gid) renderMessages();
+    else group.unread = (group.unread || 0) + 1;
+    saveDB(); renderChatList();
+    blip(740);
+    toast('👥', group.name, (d.fromName || '+' + d.from) + ': ' + (d.type === 'text' ? d.body : '📎 ' + d.type));
+    return;
+  }
+
+  // ---- Story likes ----
+  if (topic.startsWith('cosmox/v1/storylike/')) {
+    const story = DB.stories.find(s => s.id === topic.split('/').pop());
+    if (!story || !d.from) return;
+    if (d.action === 'like') {
+      if (!story.likes) story.likes = [];
+      if (!story.likes.some(l => l.from === d.from)) {
+        story.likes.push({ from: d.from, fromName: d.fromName, at: d.at || now() });
+        if (story.from === me.phone && d.from !== me.phone) {
+          toast('❤️', d.fromName || ('+' + d.from), 'liked your story');
+        }
+      }
+    } else if (d.action === 'unlike') {
+      story.likes = (story.likes || []).filter(l => l.from !== d.from);
+    }
+    saveDB();
+    if (viewingStoryId === story.id) refreshStoryUI();
+    return;
+  }
+
+  // ---- Story comments ----
+  if (topic.startsWith('cosmox/v1/storycomment/')) {
+    const story = DB.stories.find(s => s.id === topic.split('/').pop());
+    if (!story || !d.from || !d.text) return;
+    if (!story.comments) story.comments = [];
+    if (story.comments.some(c => c.id === d.id)) return;
+    story.comments.push({ id: d.id, from: d.from, fromName: d.fromName, text: d.text, at: d.at || now() });
+    if (story.from === me.phone && d.from !== me.phone) {
+      toast('💬', d.fromName || ('+' + d.from), 'commented: ' + d.text);
+    }
+    saveDB();
+    if (viewingStoryId === story.id) refreshStoryUI();
+    return;
+  }
+
+  // ---- Social feed likes (NEW) ----
+  if (topic.startsWith('cosmox/v1/feedlike/')) {
+    if (typeof onSocialFeedLike === 'function') onSocialFeedLike(d);
+    return;
+  }
+
+  // ---- Typing indicators ----
+  if (topic.startsWith('cosmox/v1/typing/')) {
+    if (!d.from || d.from === me.phone) return;
+    if (d.action === 'start') {
+      typingPeers[d.from] = now();
+      updateTypingUI();
+      clearTimeout(typingTimers[d.from]);
+      typingTimers[d.from] = setTimeout(() => { delete typingPeers[d.from]; updateTypingUI(); }, 3500);
+    } else {
+      delete typingPeers[d.from];
+      clearTimeout(typingTimers[d.from]);
+      updateTypingUI();
+    }
+    return;
+  }
+
+  // ---- Direct messages ----
+  if (topic.startsWith('cosmox/v1/dm/')) {
+    if (!d.id || d.from === me.phone) return;
+    if (d.syncData && d.mediaId) MEDIA_DB.put(d.mediaId, d.syncData).catch(() => {});
+    const added = pushMessage(d.from, {
+      id: d.id, from: d.from, fromName: d.fromName || ('+' + d.from),
+      to: me.phone, type: d.type, body: d.body,
+      mediaId: d.mediaId, syncData: d.syncData, mediaName: d.mediaName,
+      replyTo: d.replyTo, at: d.at || now()
+    });
+    if (added) {
+      const chat = ensureChat(d.from);
+      if (!chat.name || chat.name === '+' + d.from) chat.name = d.fromName || ('+' + d.from);
+      if (!(currentConvo && currentConvo.type === 'dm' && currentConvo.id === d.from)) {
+        chat.unread = (chat.unread || 0) + 1;
+      }
+      saveDB(); renderChatList();
+      if (currentConvo && currentConvo.type === 'dm' && currentConvo.id === d.from) renderMessages();
+      blip(720);
+      toast('✉️', d.fromName || ('+' + d.from), d.type === 'text' ? d.body : '📎 ' + d.type);
+    }
+    return;
+  }
+
+  // ---- Stories from other users ----
+  if (topic.startsWith('cosmox/v1/stories/')) {
+    if (d.from === me.phone || now() - (d.at || 0) > DAY || DB.stories.some(s => s.id === d.id)) return;
+    if (d.syncData && d.mediaId) MEDIA_DB.put(d.mediaId, d.syncData).catch(() => {});
+    DB.stories.push({
+      id: d.id, from: d.from, fromName: d.fromName, kind: d.kind,
+      mediaId: d.mediaId, syncData: d.syncData, at: d.at,
+      likes: [], comments: []
+    });
+    saveDB(); renderStories();
+    return;
+  }
+}
+/* ============================================================================
+   TYPING INDICATOR
+   ============================================================================ */
+const typingPeers = {};
+const typingTimers = {};
+
+function updateTypingUI() {
+  const el = $('#chat-typing');
+  if (!el) return;
+  const active = currentConvo && currentConvo.type === 'dm' && typingPeers[currentConvo.id];
+  el.classList.toggle('hidden', !active);
+}
+
+function publishTyping(action) {
+  if (!client || !connected || !currentConvo || currentConvo.type !== 'dm') return;
+  try {
+    client.publish('cosmox/v1/typing/' + currentConvo.id, JSON.stringify({
+      from: me.phone, action, at: now()
+    }), { qos: 0 });
+  } catch {}
+}
+
+/* ============================================================================
+   CHAT — data helpers
+   ============================================================================ */
+function ensureChat(phone) {
+  if (!DB.chats[phone]) DB.chats[phone] = { phone, name: '+' + phone, msgs: [], lastAt: 0, unread: 0 };
+  return DB.chats[phone];
+}
+function pushMessage(phone, msg) {
+  const chat = ensureChat(phone);
+  if (chat.msgs.some(m => m.id === msg.id)) return false;
+  chat.msgs.push(msg);
+  chat.msgs.sort((a, b) => a.at - b.at);
+  chat.lastAt = Math.max(chat.lastAt || 0, msg.at);
+  saveDB();
+  return true;
+}
+function getConvo() {
+  if (!currentConvo) return null;
+  return currentConvo.type === 'dm' ? DB.chats[currentConvo.id] : DB.groups[currentConvo.id];
+}
+
+/* ============================================================================
+   CHAT LIST  (with delete-chat button)
+   ============================================================================ */
+function renderChatList() {
+  const el = $('#chat-list');
+  if (!el) return;
+
+  const dmRows = Object.values(DB.chats)
+    .filter(c => c.msgs.length)
+    .map(c => ({
+      type: 'dm', id: c.phone, name: c.name, phone: c.phone,
+      lastAt: c.lastAt, unread: c.unread, msgs: c.msgs
+    }));
+
+  const grpRows = Object.values(DB.groups)
+    .filter(g => g.msgs.length)
+    .map(g => ({
+      type: 'group', id: g.id, name: g.name, members: g.members,
+      lastAt: g.lastAt, unread: g.unread, msgs: g.msgs
+    }));
+
+  const rows = [...dmRows, ...grpRows].sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+
+  if (!rows.length) {
+    el.innerHTML = `<div class="empty"><div class="orb">🛰️</div><h4>No transmissions yet</h4><p>Tap <b>+</b> to start a chat or create a group.</p></div>`;
+    return;
+  }
+
+  el.innerHTML = rows.map(r => {
+    const last = r.msgs[r.msgs.length - 1];
+    const preview = last.type === 'text' ? last.body
+      : last.type === 'image' ? '📷 Photo'
+      : last.type === 'video' ? '🎬 Video'
+      : last.type === 'audio' ? '🎵 Audio'
+      : '📎 File';
+    const isGroup = r.type === 'group';
+    const avatarHTML = isGroup
+      ? `<div class="avatar" style="background:${groupAvatarBg(r.id)}">${esc(groupInitials(r.name))}</div>`
+      : `<div class="avatar" style="${avatarStyleStr(r.phone, r.name)}">${avatarTextStr(r.phone, r.name)}</div>`;
+    const senderPrefix = last.from === me.phone ? 'You: ' : (isGroup ? (last.fromName || '+' + last.from) + ': ' : '');
+    const badge = isGroup ? `<span class="badge">GROUP</span>` : '';
+
+    return `
+      <div class="chat-item" data-type="${r.type}" data-id="${esc(r.id)}">
+        ${avatarHTML}
+        <div class="chat-meta">
+          <div class="top">
+            <b>${esc(r.name)}${badge}</b>
+            <small>${timeStr(last.at)}</small>
+          </div>
+          <p>${esc(senderPrefix + preview)}</p>
+        </div>
+        ${r.unread ? `<div class="unread">${r.unread > 9 ? '9+' : r.unread}</div>` : ''}
+        <button class="delete-chat-btn" data-type="${r.type}" data-id="${esc(r.id)}" title="Delete chat">🗑️</button>
+      </div>`;
+  }).join('');
+
+  // Click on chat row (but not on delete button)
+  el.querySelectorAll('.chat-item').forEach(item => {
+    item.addEventListener('click', (e) => {
+      if (e.target.closest('.delete-chat-btn')) return;
+      openConvo({ type: item.dataset.type, id: item.dataset.id });
+    });
+  });
+
+  // Delete-chat button clicks
+  el.querySelectorAll('.delete-chat-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const type = btn.dataset.type;
+      const id = btn.dataset.id;
+      const row = btn.closest('.chat-item');
+      const name = row ? row.querySelector('.chat-meta b').textContent.replace(/GROUP$/, '').trim() : 'this chat';
+      openDeleteChatConfirm(type, id, name);
+    });
+  });
+}
+
+/* ============================================================================
+   DELETE CHAT  (local-only, with confirm sheet)
+   ============================================================================ */
+let pendingDeleteChat = null; // { type, id }
+
+function openDeleteChatConfirm(type, id, name) {
+  pendingDeleteChat = { type, id };
+  $('#del-chat-name').textContent = name || 'this conversation';
+  $('#sheet-del-chat').classList.remove('hidden');
+}
+
+$('#btn-confirm-del-chat').addEventListener('click', () => {
+  if (!pendingDeleteChat) return;
+  const { type, id } = pendingDeleteChat;
+  pendingDeleteChat = null;
+  $('#sheet-del-chat').classList.add('hidden');
+
+  if (type === 'dm') {
+    delete DB.chats[id];
+  } else if (type === 'group') {
+    delete DB.groups[id];
+  }
+  saveDB();
+
+  // If we were viewing this conversation, close it
+  if (currentConvo && currentConvo.type === type && currentConvo.id === id) {
+    $('#chat').classList.add('hidden');
+    currentConvo = null;
+    replyContext = null;
+    updateReplyPreview();
+  }
+
+  renderChatList();
+  blip(560);
+  toast('🗑️', 'Chat deleted', 'Removed from this device');
+});
+
+$('#btn-cancel-del-chat').addEventListener('click', () => {
+  pendingDeleteChat = null;
+  $('#sheet-del-chat').classList.add('hidden');
+});
+
+$('#sheet-del-chat').addEventListener('click', (e) => {
+  if (e.target.id === 'sheet-del-chat') {
+    pendingDeleteChat = null;
+    $('#sheet-del-chat').classList.add('hidden');
+  }
+});
+
+/* ============================================================================
+   OPEN CONVERSATION
+   ============================================================================ */
+function openConvo(ref) {
+  if (typeof ref === 'string') ref = { type: 'dm', id: ref };
+  currentConvo = ref;
+  const convo = getConvo();
+  if (!convo) return;
+
+  convo.unread = 0;
+  saveDB();
+
+  replyContext = null;
+  updateReplyPreview();
+
+  if (ref.type === 'dm') {
+    setAvatar($('#chat-avatar'), convo.phone, convo.name, convo.phone);
+    $('#chat-name').textContent = convo.name;
+    $('#chat-sub').textContent = '+' + convo.phone;
+  } else {
+    const av = $('#chat-avatar');
+    av.style.backgroundImage = 'none';
+    av.style.background = groupAvatarBg(convo.id);
+    av.textContent = groupInitials(convo.name);
+    $('#chat-name').textContent = convo.name;
+    $('#chat-sub').textContent = convo.members.length + ' members';
+  }
+
+  $('#chat-conn').classList.toggle('on', connected);
+  $('#chat').classList.remove('hidden');
+  renderMessages();
+  renderChatList();
+  setTimeout(() => $('#msg-input').focus(), 250);
+}
+
+$('#chat-back').onclick = () => {
+  $('#chat').classList.add('hidden');
+  updateTypingUI();
+  currentConvo = null;
+  replyContext = null;
+  updateReplyPreview();
+  renderChatList();
+};
+
+/* ============================================================================
+   RENDER MESSAGES
+   ============================================================================ */
+async function renderMessages() {
+  const convo = getConvo();
+  if (!convo) return;
+  const isGroup = currentConvo.type === 'group';
+  const el = $('#msg-list');
+
+  const parts = await Promise.all(convo.msgs.map(async m => {
+    const mine = m.from === me.phone;
+    let inner = '';
+
+    if (isGroup && !mine) {
+      inner += `<div class="msg-sender">${esc(m.fromName || ('+' + m.from))}</div>`;
+    }
+    if (m.replyTo) {
+      inner += `<div class="msg-reply-quote"><b>${esc(m.replyTo.fromName)}</b><span>${esc(m.replyTo.preview)}</span></div>`;
+    }
+
+    if (m.type === 'image' || m.type === 'video' || m.type === 'audio') {
+      const src = await resolveMediaUrl(m);
+      if (src) {
+        if (m.type === 'image') inner += `<img src="${esc(src)}" alt="photo">`;
+        else if (m.type === 'video') inner += `<video src="${esc(src)}" controls playsinline preload="metadata"></video>`;
+        else if (m.type === 'audio') inner += `<audio src="${esc(src)}" controls preload="metadata"></audio>`;
+      } else {
+        inner += `<div class="filetag">📎 ${esc(m.mediaName || 'media')} <span style="opacity:.6">(unavailable)</span></div>`;
+      }
+    } else if (m.type === 'file') {
+      inner += `<div class="filetag">📎 ${esc(m.mediaName || 'file')}</div>`;
+    }
+
+    if (m.body) inner += `<div class="msg-body">${esc(m.body)}</div>`;
+    inner += `<span class="t">${timeStr(m.at)}</span>`;
+
+    return `<div class="msg ${mine ? 'me' : 'them'}" data-msg-id="${esc(m.id)}">${inner}</div>`;
+  }));
+
+  el.innerHTML = parts.join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ============================================================================
+   SEND MESSAGE
+   ============================================================================ */
+async function sendMsg(text, attach) {
+  const convo = getConvo();
+  if (!convo) return;
+  const t = (text || '').trim();
+  if (!t && !attach) return;
+
+  let mediaId = null, syncData = null;
+  if (attach) {
+    mediaId = 'm_' + uid();
+    await MEDIA_DB.put(mediaId, attach.src);
+    syncData = attach.src.length < MQTT_SYNC_LIMIT ? attach.src : null;
+    if (!syncData) toast('📴', 'Large file', 'Saved locally — too big to sync');
+  }
+
+  const msg = {
+    id: uid(), from: me.phone, fromName: me.name,
+    type: attach ? attach.kind : 'text',
+    body: t, mediaId, syncData,
+    mediaName: attach ? attach.name : null,
+    replyTo: replyContext ? { ...replyContext } : null,
+    at: now()
+  };
+
+  convo.msgs.push(msg);
+  convo.lastAt = now();
+
+  if (currentConvo.type === 'dm') {
+    msg.to = currentConvo.id;
+    if (typeof publishMsg === 'function') publishMsg(msg);
+  } else {
+    msg.to = currentConvo.id;
+    if (typeof publishGroupMsg === 'function') publishGroupMsg(currentConvo.id, msg);
+  }
+
+  replyContext = null;
+  updateReplyPreview();
+  saveDB();
+  renderMessages();
+  renderChatList();
+}
+
+$('#btn-send-msg').onclick = () => {
+  const inp = $('#msg-input');
+  sendMsg(inp.value, null);
+  inp.value = '';
+  inp.focus();
+};
+let typingSent = false, typingStopTimer = null;
+
+$('#msg-input').addEventListener('input', () => {
+  if ($('#msg-input').value.trim()) {
+    if (!typingSent) { publishTyping('start'); typingSent = true; }
+    clearTimeout(typingStopTimer);
+    typingStopTimer = setTimeout(() => {
+      typingSent = false;
+      publishTyping('stop');
+    }, 2500);
+  } else if (typingSent) {
+    typingSent = false;
+    clearTimeout(typingStopTimer);
+    publishTyping('stop');
+  }
+});
+
+$('#msg-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    typingSent = false;
+    clearTimeout(typingStopTimer);
+    publishTyping('stop');
+    $('#btn-send-msg').click();
+  }
+});
+
+/* ============================================================================
+   ATTACHMENTS
+   ============================================================================ */
+$('#btn-attach').onclick = () => $('#file-input').click();
+$('#file-input').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  if (f.size > MAX_FILE_SIZE) { toast('⚠️', 'File too large', 'Max 60 MB'); return; }
+
+  const isImage = f.type.startsWith('image');
+  const isVideo = f.type.startsWith('video');
+  const isAudio = f.type.startsWith('audio');
+
+  if (isImage) {
+    try {
+      const src = await readImageResized(f, STORY_MAX_DIM, STORY_QUALITY);
+      sendMsg('', { kind: 'image', src, name: f.name });
+    } catch { toast('⚠️', 'Could not process', 'Try another'); }
+    return;
+  }
+  const src = await readFile(f);
+  sendMsg('', { kind: isVideo ? 'video' : isAudio ? 'audio' : 'file', src, name: f.name });
+});
+
+/* ============================================================================
+   MESSAGE ACTIONS  (long-press / right-click → reply)
+   ============================================================================ */
+let pressTimer = null;
+$('#msg-list').addEventListener('pointerdown', e => {
+  const bubble = e.target.closest('.msg');
+  if (!bubble) return;
+  clearTimeout(pressTimer);
+  pressTimer = setTimeout(() => { openMsgActions(bubble.dataset.msgId); }, 500);
+});
+['pointerup', 'pointercancel', 'pointermove'].forEach(ev =>
+  $('#msg-list').addEventListener(ev, () => clearTimeout(pressTimer))
+);
+$('#msg-list').addEventListener('contextmenu', e => {
+  const bubble = e.target.closest('.msg');
+  if (!bubble) return;
+  e.preventDefault();
+  openMsgActions(bubble.dataset.msgId);
+});
+
+function openMsgActions(msgId) {
+  const convo = getConvo();
+  if (!convo) return;
+  const msg = convo.msgs.find(m => m.id === msgId);
+  if (!msg) return;
+  msgActionTarget = msg;
+  const preview = msg.type === 'text' ? msg.body
+    : msg.type === 'image' ? '[Photo]'
+    : msg.type === 'video' ? '[Video]'
+    : msg.type === 'audio' ? '[Audio]'
+    : '[File]';
+  $('#msg-action-preview').innerHTML = `<b>${esc(msg.fromName || '+' + msg.from)}</b>${esc(preview)}`;
+  $('#sheet-msg-actions').classList.remove('hidden');
+}
+
+$('#action-reply').onclick = () => {
+  if (!msgActionTarget) return;
+  const m = msgActionTarget;
+  const preview = m.type === 'text' ? m.body
+    : m.type === 'image' ? '📷 Photo'
+    : m.type === 'video' ? '🎬 Video'
+    : m.type === 'audio' ? '🎵 Audio'
+    : '📎 File';
+  replyContext = {
+    msgId: m.id,
+    fromName: m.from === me.phone ? 'You' : (m.fromName || '+' + m.from),
+    preview: preview.length > 80 ? preview.slice(0, 80) + '…' : preview
+  };
+  updateReplyPreview();
+  $('#sheet-msg-actions').classList.add('hidden');
+  msgActionTarget = null;
+  $('#msg-input').focus();
+};
+
+$('#action-cancel').onclick = () => {
+  $('#sheet-msg-actions').classList.add('hidden');
+  msgActionTarget = null;
+};
+$('#sheet-msg-actions').addEventListener('click', e => {
+  if (e.target.id === 'sheet-msg-actions') {
+    $('#sheet-msg-actions').classList.add('hidden');
+    msgActionTarget = null;
+  }
+});
+
+function updateReplyPreview() {
+  if (replyContext) {
+    $('#reply-preview-name').textContent = replyContext.fromName;
+    $('#reply-preview-text').textContent = replyContext.preview;
+    $('#reply-preview').classList.remove('hidden');
+  } else {
+    $('#reply-preview').classList.add('hidden');
+  }
+}
+$('#reply-cancel').onclick = () => {
+  replyContext = null;
+  updateReplyPreview();
+};
+/* ============================================================================
+   MQTT PUBLISHING
+   ============================================================================ */
+function publishMsg(msg) {
+  if (!client || !connected) { toast('📴', 'Saved locally', 'Not synced'); return; }
+  const payload = {
+    id: msg.id, from: msg.from, fromName: me.name, to: msg.to,
+    type: msg.type, body: msg.body,
+    mediaId: msg.syncData ? msg.mediaId : null,
+    syncData: msg.syncData || null,
+    mediaName: msg.mediaName || null,
+    replyTo: msg.replyTo || null,
+    at: msg.at
+  };
+  const data = JSON.stringify(payload);
+  if (data.length > BROKER_MAX_JSON) { toast('📴', 'Too large to sync', 'Saved locally only'); return; }
+  client.publish('cosmox/v1/dm/' + msg.to, data, { qos: 0 });
+}
+
+function publishGroupMsg(gid, msg) {
+  if (!client || !connected) { toast('📴', 'Saved locally', 'Not synced'); return; }
+  const payload = {
+    id: msg.id, from: msg.from, fromName: me.name, to: gid,
+    type: msg.type, body: msg.body,
+    mediaId: msg.syncData ? msg.mediaId : null,
+    syncData: msg.syncData || null,
+    mediaName: msg.mediaName || null,
+    replyTo: msg.replyTo || null,
+    at: msg.at
+  };
+  const data = JSON.stringify(payload);
+  if (data.length > BROKER_MAX_JSON) { toast('📴', 'Too large to sync', 'Saved locally'); return; }
+  client.publish('cosmox/v1/groupmsg/' + gid, data, { qos: 0 });
+}
+
+function publishPFP() {
+  if (!client || !connected || !me) return;
+  client.publish(
+    'cosmox/v1/pfp/' + me.phone,
+    JSON.stringify({ from: me.phone, name: me.name, pfp: getPFP(me.phone) || null, at: now() }),
+    { qos: 0, retain: true }
+  );
+}
+
+/* ============================================================================
+   NEW CHAT / GROUP SHEET
+   ============================================================================ */
+$('#fab').onclick = () => {
+  $('#sheet-new').classList.remove('hidden');
+  setTimeout(() => $('#new-phone').focus(), 200);
+};
+$('#sheet-new').addEventListener('click', e => {
+  if (e.target.id === 'sheet-new') $('#sheet-new').classList.add('hidden');
+});
+
+$$('.tab').forEach(t => t.onclick = () => {
+  $$('.tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  $('#tab-dm').classList.toggle('hidden', t.dataset.tab !== 'dm');
+  $('#tab-group').classList.toggle('hidden', t.dataset.tab !== 'group');
+  setTimeout(() => {
+    if (t.dataset.tab === 'dm') $('#new-phone').focus();
+    else $('#new-group-name').focus();
+  }, 150);
+});
+
+$('#btn-start-chat').onclick = () => {
+  const cc = ($('#new-cc').value || '').replace(/\D/g, '');
+  const ph = ($('#new-phone').value || '').replace(/\D/g, '');
+  const nm = ($('#new-name').value || '').trim();
+  if (ph.length < 7) { toast('⚠️', 'Invalid', 'Enter at least 7 digits'); return; }
+  const full = cc + ph;
+  if (full === me.phone) { toast('🙃', "That's you", 'Enter someone else\'s number'); return; }
+  const chat = ensureChat(full);
+  if (nm) chat.name = nm;
+  saveDB();
+  $('#sheet-new').classList.add('hidden');
+  $('#new-phone').value = '';
+  $('#new-name').value = '';
+  openConvo({ type: 'dm', id: full });
+};
+
+$('#btn-create-group').onclick = () => {
+  const name = ($('#new-group-name').value || '').trim() || 'New group';
+  const cc = ($('#new-group-cc').value || '').replace(/\D/g, '');
+  const raw = ($('#new-group-members').value || '').trim();
+  const phones = raw
+    .split(/[\s,\n]+/)
+    .map(x => x.replace(/\D/g, ''))
+    .filter(x => x.length >= 7)
+    .map(x => x.length === 10 ? cc + x : x)
+    .filter(x => x !== me.phone);
+  const unique = [...new Set(phones)];
+  if (!unique.length) { toast('⚠️', 'No members', 'Add at least one number'); return; }
+  createGroup(name, unique);
+  $('#sheet-new').classList.add('hidden');
+  $('#new-group-name').value = '';
+  $('#new-group-members').value = '';
+};
+
+function createGroup(name, memberPhones) {
+  const groupId = 'grp_' + uid();
+  const members = [me.phone, ...memberPhones];
+  const group = {
+    id: groupId, name, members,
+    createdBy: me.phone, msgs: [], lastAt: now(), unread: 0
+  };
+  DB.groups[groupId] = group;
+  saveDB();
+
+  if (client && connected) {
+    client.subscribe('cosmox/v1/groupmsg/' + groupId, { qos: 0 });
+    client.publish(
+      'cosmox/v1/groupmeta/' + groupId,
+      JSON.stringify({ id: groupId, name, members, createdBy: me.phone, createdByName: me.name }),
+      { qos: 0, retain: true }
+    );
+    memberPhones.forEach(m => {
+      client.publish(
+        'cosmox/v1/groupinvite/' + m + '/' + groupId,
+        JSON.stringify({ groupId, name, members, createdBy: me.phone, createdByName: me.name }),
+        { qos: 0, retain: true }
+      );
+    });
+    const sys = { id: uid(), from: me.phone, fromName: me.name, type: 'text', body: `created group "${name}"`, at: now() };
+    group.msgs.push(sys);
+    group.lastAt = sys.at;
+    client.publish('cosmox/v1/groupmsg/' + groupId, JSON.stringify(sys), { qos: 0 });
+  }
+
+  saveDB();
+  renderChatList();
+  openConvo({ type: 'group', id: groupId });
+  toast('👥', 'Group created', name + ' · ' + members.length + ' members');
+}
+
+/* ============================================================================
+   PROFILE SHEET
+   ============================================================================ */
+function paintMe() {
+  setAvatar($('#my-avatar'), me.phone, me.name, me.phone);
+  setAvatar($('#prof-avatar'), me.phone, me.name, me.phone);
+  renderStories();
+  renderChatList();
+}
+
+$('#btn-profile').onclick = () => {
+  setAvatar($('#prof-avatar'), me.phone, me.name, me.phone);
+  $('#prof-name').value = me.name;
+  $('#prof-phone').textContent = '+' + me.phone;
+  $('#prof-sync').textContent = connected ? 'Connected' : 'Offline';
+  $('#btn-remove-pfp').style.display = getPFP(me.phone) ? 'block' : 'none';
+  $('#sheet-profile').classList.remove('hidden');
+};
+$('#sheet-profile').addEventListener('click', e => {
+  if (e.target.id === 'sheet-profile') $('#sheet-profile').classList.add('hidden');
+});
+
+$('#prof-avatar-wrap').onclick = () => $('#pfp-input').click();
+$('#pfp-input').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  if (!f.type.startsWith('image/')) { toast('⚠️', 'Not image', 'Choose JPG/PNG'); return; }
+  try {
+    const data = await readImageResized(f, 256, 0.82);
+    if (data.length > 250000) { toast('⚠️', 'Too large', 'Try smaller'); return; }
+    setPFP(me.phone, data);
+    paintMe();
+    $('#btn-remove-pfp').style.display = 'block';
+    publishPFP();
+    toast('✨', 'Photo updated', 'Syncing');
+  } catch { toast('⚠️', 'Could not read', 'Try another'); }
+});
+
+$('#btn-remove-pfp').onclick = () => {
+  delPFP(me.phone);
+  paintMe();
+  $('#btn-remove-pfp').style.display = 'none';
+  publishPFP();
+  toast('🗑️', 'Removed', 'Back to initials');
+};
+
+$('#btn-save-name').onclick = () => {
+  const n = ($('#prof-name').value || '').trim();
+  if (!n) return;
+  me.name = n;
+  DB.profile.name = n;
+  saveDB();
+  LS.set('cosmox:session', { phone: me.phone, name: n });
+  setAvatar($('#my-avatar'), me.phone, me.name, me.phone);
+  renderStories();
+  renderChatList();
+  publishPFP();
+  $('#sheet-profile').classList.add('hidden');
+  toast('✅', 'Updated', n);
+};
+
+$('#btn-logout').onclick = () => {
+  LS.del('cosmox:session');
+  try { client && client.end(true); } catch {}
+  location.reload();
+};
+/* ============================================================================
+   STORIES
+   ============================================================================ */
+function activeStories() {
+  return DB.stories.filter(s => now() - s.at < DAY).sort((a, b) => a.at - b.at);
+}
+
+function renderStories() {
+  const el = $('#stories');
+  if (!el) return;
+  const mine = activeStories().filter(s => s.from === me.phone);
+  const others = [];
+  const seen = new Set();
+  for (const s of activeStories()) {
+    if (s.from === me.phone || seen.has(s.from)) continue;
+    seen.add(s.from);
+    others.push(s);
+  }
+
+  let html = `<div class="story-item mine" data-phone="${esc(me.phone)}">
+    <div class="story-ring"><div class="avatar" style="${avatarStyleStr(me.phone, me.name)}">${avatarTextStr(me.phone, me.name)}</div><div class="story-plus">+</div></div>
+    <span>Your story</span></div>`;
+  html += others.map(s => `<div class="story-item" data-phone="${esc(s.from)}">
+    <div class="story-ring"><div class="avatar" style="${avatarStyleStr(s.from, s.fromName)}">${avatarTextStr(s.from, s.fromName)}</div></div>
+    <span>${esc(s.fromName || '+' + s.from)}</span></div>`).join('');
+
+  el.innerHTML = html;
+  el.querySelectorAll('.story-item').forEach(item => {
+    item.onclick = () => {
+      const p = item.dataset.phone;
+      if (p === me.phone) { if (mine.length) openStories(me.phone); else $('#story-file').click(); }
+      else openStories(p);
+    };
+  });
+}
+
+/* ---------- Story upload ---------- */
+const storyFile = document.createElement('input');
+storyFile.type = 'file';
+storyFile.accept = 'image/*,video/*,audio/*';
+storyFile.id = 'story-file';
+storyFile.hidden = true;
+storyFile.style.display = 'none';
+document.body.appendChild(storyFile);
+
+storyFile.addEventListener('change', async e => {
+  const f = e.target.files[0];
+  storyFile.value = '';
+  if (!f) return;
+  if (f.size > MAX_FILE_SIZE) { toast('⚠️', 'File too large', 'Max 60 MB'); return; }
+  const isImage = f.type.startsWith('image');
+  const isVideo = f.type.startsWith('video');
+  const isAudio = f.type.startsWith('audio');
+  if (!isImage && !isVideo && !isAudio) { toast('⚠️', 'Unsupported', 'Image/video/audio only'); return; }
+
+  let dataUrl, kind;
+  if (isImage) {
+    try { dataUrl = await readImageResized(f, STORY_MAX_DIM, STORY_QUALITY); }
+    catch { toast('⚠️', 'Could not process image', 'Try another'); return; }
+    kind = 'image';
+  } else {
+    dataUrl = await readFile(f);
+    kind = isVideo ? 'video' : 'audio';
+  }
+
+  const mediaId = 'm_' + uid();
+  await MEDIA_DB.put(mediaId, dataUrl);
+  const syncData = dataUrl.length < MQTT_SYNC_LIMIT ? dataUrl : null;
+
+  const st = {
+    id: uid(), from: me.phone, fromName: me.name, kind,
+    mediaId, syncData, at: now(), likes: [], comments: []
+  };
+  DB.stories.push(st);
+  saveDB();
+  renderStories();
+
+  if (client && connected) {
+    const payload = JSON.stringify({
+      id: st.id, from: st.from, fromName: st.fromName, kind: st.kind,
+      mediaId: syncData ? st.mediaId : null, syncData, at: st.at, likes: [], comments: []
+    });
+    if (payload.length > BROKER_MAX_JSON) toast('📴', 'Story saved locally', 'Too large to sync');
+    else client.publish('cosmox/v1/stories/' + me.phone, payload, { qos: 0, retain: true });
+  }
+  toast('✨', 'Story posted', kind + (syncData ? ' · synced' : ' · local only'));
+});
+
+/* ---------- Story viewer ---------- */
+let vGroups = [], vGi = 0, vSi = 0, vTimer = null;
+let vSessionToken = 0;
+
+function openStories(authorPhone) {
+  const list = activeStories();
+  vGroups = [];
+  for (const s of list) {
+    let g = vGroups.find(x => x.phone === s.from);
+    if (!g) { g = { phone: s.from, name: s.fromName, items: [] }; vGroups.push(g); }
+    g.items.push(s);
+  }
+  if (!vGroups.length) { $('#story-file').click(); return; }
+  vGi = Math.max(0, vGroups.findIndex(g => g.phone === authorPhone));
+  vSi = 0;
+  $('#story-viewer').classList.remove('hidden');
+  showStory();
+}
+
+async function showStory() {
+  clearTimeout(vTimer);
+  const token = ++vSessionToken;
+
+  const g = vGroups[vGi];
+  if (!g) return closeStories();
+  const s = g.items[vSi];
+  if (!s) {
+    if (vGi < vGroups.length - 1) { vGi++; vSi = 0; return showStory(); }
+    return closeStories();
+  }
+
+  viewingStoryId = s.id;
+
+  $('#story-bars').innerHTML = g.items.map((_, i) =>
+    `<i><b style="width:${i < vSi ? 100 : 0}%"></b></i>`
+  ).join('');
+  const bar = $('#story-bars').children[vSi].firstElementChild;
+
+  setAvatar($('#story-avatar'), g.phone, g.name, g.phone);
+  $('#story-name').textContent = g.name || ('+' + g.phone);
+  $('#story-time').textContent = ' · ' + timeStr(s.at);
+
+  const body = $('#story-body');
+  const muteBtn = $('#story-mute');
+  body.innerHTML = '';
+  muteBtn.classList.add('hidden');
+
+  const src = await resolveMediaUrl(s);
+  if (token !== vSessionToken) return; // stale — user navigated away while awaiting
+
+  // Advance helper — only fires if this session is still current
+  const advance = () => {
+    if (token !== vSessionToken) return;
+    vSi++;
+    showStory();
+  };
+
+  if (s.kind === 'video' && src) {
+    body.innerHTML = `<video src="${esc(src)}" autoplay playsinline muted preload="metadata"></video>`;
+    muteBtn.classList.remove('hidden');
+    muteBtn.textContent = '🔇';
+    const v = body.querySelector('video');
+    v.muted = true;
+
+    let started = false;
+    const startBar = (ms) => {
+      if (started) return;
+      started = true;
+      bar.style.transition = `width ${ms}ms linear`;
+      requestAnimationFrame(() => { bar.style.width = '100%'; });
+      vTimer = setTimeout(advance, ms + 400);
+    };
+
+    // REAL VIDEO DURATION: bar and advance bound to the actual video length
+    v.addEventListener('loadedmetadata', () => {
+      const dur = (isFinite(v.duration) && v.duration > 0) ? v.duration * 1000 : 12000;
+      startBar(dur);
+    });
+    v.addEventListener('ended', advance);
+    v.addEventListener('error', advance);
+
+    // Fallback if metadata never arrives
+    setTimeout(() => { if (!started && token === vSessionToken) startBar(12000); }, 3000);
+
+    v.play().catch(() => {});
+  } else if (s.kind === 'audio' && src) {
+    const hue = hueFor(s.id);
+    body.innerHTML = `<div class="audio-story" style="background:linear-gradient(135deg,hsl(${hue} 60% 30%),hsl(${(hue+60)%360} 60% 20%))"><div class="audio-icon">🎵</div><audio src="${esc(src)}" autoplay controls preload="metadata"></audio></div>`;
+    const a = body.querySelector('audio');
+
+    let started = false;
+    const startBar = (ms) => {
+      if (started) return;
+      started = true;
+      bar.style.transition = `width ${ms}ms linear`;
+      requestAnimationFrame(() => { bar.style.width = '100%'; });
+      vTimer = setTimeout(advance, ms + 400);
+    };
+
+    a.addEventListener('loadedmetadata', () => {
+      const dur = (isFinite(a.duration) && a.duration > 0) ? a.duration * 1000 : 30000;
+      startBar(dur);
+    });
+    a.addEventListener('ended', advance);
+    a.addEventListener('error', advance);
+
+    setTimeout(() => { if (!started && token === vSessionToken) startBar(30000); }, 3000);
+  } else if (s.kind === 'image' && src) {
+    body.innerHTML = `<img src="${esc(src)}" alt="">`;
+    bar.style.transition = 'width 8000ms linear';
+    requestAnimationFrame(() => { bar.style.width = '100%'; });
+    vTimer = setTimeout(advance, 8000);
+  } else {
+    body.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#7b8bad;font-size:15px">📎 Media unavailable</div>`;
+    bar.style.transition = 'width 3000ms linear';
+    requestAnimationFrame(() => { bar.style.width = '100%'; });
+    vTimer = setTimeout(advance, 3000);
+  }
+
+  refreshStoryUI();
+}
+
+$('#story-mute').onclick = () => {
+  const v = $('#story-body video');
+  if (!v) return;
+  v.muted = !v.muted;
+  $('#story-mute').textContent = v.muted ? '🔇' : '🔊';
+};
+
+function refreshStoryUI() {
+  const s = getViewingStory();
+  if (!s) return;
+  const current = DB.stories.find(x => x.id === s.id) || s;
+  const liked = (current.likes || []).some(l => l.from === me.phone);
+  $('#story-heart').textContent = liked ? '❤️' : '🤍';
+  $('#story-like-count').textContent = (current.likes || []).length;
+  $('#story-like-btn').classList.toggle('liked', liked);
+
+  const cEl = $('#story-comments');
+  const comments = current.comments || [];
+  if (!comments.length) { cEl.style.display = 'none'; cEl.innerHTML = ''; }
+  else {
+    cEl.style.display = 'block';
+    cEl.innerHTML = comments.map(c =>
+      `<div class="story-comment"><b>${esc(c.fromName || ('+' + c.from))}</b><span>${esc(c.text)}</span></div>`
+    ).join('');
+    cEl.scrollTop = cEl.scrollHeight;
+  }
+}
+function getViewingStory() {
+  if (!vGroups[vGi]) return null;
+  return vGroups[vGi].items[vSi] || null;
+}
+function closeStories() {
+  clearTimeout(vTimer);
+  vSessionToken++;
+  viewingStoryId = null;
+  $('#story-viewer').classList.add('hidden');
+  $('#story-body').innerHTML = '';
+}
+$('#story-close').onclick = closeStories;
+$('#story-prev').onclick = () => {
+  if (vSi > 0) { vSi--; showStory(); }
+  else if (vGi > 0) { vGi--; vSi = 0; showStory(); }
+};
+$('#story-next').onclick = () => {
+  const g = vGroups[vGi];
+  if (g && vSi < g.items.length - 1) { vSi++; showStory(); }
+  else if (vGi < vGroups.length - 1) { vGi++; vSi = 0; showStory(); }
+  else closeStories();
+};
+
+$('#story-like-btn').onclick = () => {
+  const s = getViewingStory();
+  if (!s) return;
+  const current = DB.stories.find(x => x.id === s.id);
+  if (!current) return;
+  if (!current.likes) current.likes = [];
+  const existing = current.likes.find(l => l.from === me.phone);
+  if (existing) {
+    current.likes = current.likes.filter(l => l.from !== me.phone);
+    if (client && connected) client.publish('cosmox/v1/storylike/' + current.id, JSON.stringify({ action: 'unlike', from: me.phone, at: now() }), { qos: 0 });
+  } else {
+    current.likes.push({ from: me.phone, fromName: me.name, at: now() });
+    if (client && connected) client.publish('cosmox/v1/storylike/' + current.id, JSON.stringify({ action: 'like', from: me.phone, fromName: me.name, at: now() }), { qos: 0 });
+  }
+  saveDB();
+  refreshStoryUI();
+  blip(720);
+};
+
+function sendStoryComment() {
+  const input = $('#story-comment-input');
+  const text = (input.value || '').trim();
+  if (!text) return;
+  const s = getViewingStory();
+  if (!s) return;
+  const current = DB.stories.find(x => x.id === s.id);
+  if (!current) return;
+  if (!current.comments) current.comments = [];
+  const c = { id: uid(), from: me.phone, fromName: me.name, text, at: now() };
+  current.comments.push(c);
+  saveDB();
+  input.value = '';
+  refreshStoryUI();
+  if (client && connected) client.publish('cosmox/v1/storycomment/' + current.id, JSON.stringify(c), { qos: 0 });
+  blip(780);
+}
+$('#story-comment-send').onclick = sendStoryComment;
+$('#story-comment-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); sendStoryComment(); }
+});
+
+/* ============================================================================
+   SOCIAL MY FEED  — everyone's likes, broadcast over MQTT
+   ============================================================================ */
+const REMOTE_LIKES_KEY = 'cosmox:remote-feedlikes';
+function getRemoteLikes() { return LS.get(REMOTE_LIKES_KEY, {}); }
+function setRemoteLikes(obj) { LS.set(REMOTE_LIKES_KEY, obj); }
+
+/* Publish a like/unlike to cosmox/v1/feedlike/<myPhone> */
+function broadcastFeedLike(article, liked) {
+  if (!client || !connected || !me) return;
+  const payload = {
+    from: me.phone,
+    fromName: me.name,
+    articleId: article.id,
+    article: liked ? {
+      id: article.id, title: article.title, url: article.url,
+      domain: article.domain, seendate: article.seendate,
+      image: article.image, summary: article.summary,
+      source: article.source, type: article.type
+    } : null,
+    liked: !!liked,
+    at: now()
+  };
+  client.publish('cosmox/v1/feedlike/' + me.phone, JSON.stringify(payload), { qos: 0 });
+}
+
+/* Receive someone else's like/unlike */
+function onSocialFeedLike(d) {
+  if (!d || !d.from || d.from === me.phone) return;
+  if (!d.articleId) return;
+
+  const store = getRemoteLikes();
+  const key = d.articleId;
+
+  if (d.liked) {
+    if (!store[key]) store[key] = { article: null, likers: [] };
+    if (d.article) store[key].article = d.article;
+    if (!store[key].likers.some(l => l.from === d.from)) {
+      store[key].likers.push({ from: d.from, fromName: d.fromName || ('+' + d.from), at: d.at || now() });
+    }
+  } else {
+    if (store[key]) {
+      store[key].likers = store[key].likers.filter(l => l.from !== d.from);
+      if (!store[key].likers.length) delete store[key];
+    }
+  }
+
+  setRemoteLikes(store);
+
+  // If the user is currently viewing My Feed, refresh it live
+  if (currentView === 'feed') renderPersonalFeed();
+}
+
+/* Override the placeholder renderPersonalFeed from Part 11:
+   merge (a) your own local likes and (b) everyone else's remote likes. */
+renderPersonalFeed = function () {
+  const inner = $('#personal-inner');
+  if (!inner) return;
+
+  const myLikes = getLikedArticles();
+  const remote = getRemoteLikes();
+
+  const merged = {};
+  Object.values(myLikes).forEach(a => {
+    if (!merged[a.id]) merged[a.id] = { article: a, likers: [] };
+    merged[a.id].likers.push({ from: me.phone, fromName: 'You' });
+  });
+  Object.entries(remote).forEach(([id, entry]) => {
+    if (!entry.article) return;
+    if (!merged[id]) merged[id] = { article: entry.article, likers: [] };
+    entry.likers.forEach(l => {
+      if (!merged[id].likers.some(x => x.from === l.from)) merged[id].likers.push(l);
+    });
+  });
+
+  const items = Object.values(merged).filter(x => x.article);
+  items.sort((a, b) => (b.article.seendate || 0) - (a.article.seendate || 0));
+
+  if (!items.length) {
+    inner.innerHTML = `<div style="text-align:center;padding:60px 20px;color:var(--muted)">
+      <div style="font-size:56px;margin-bottom:16px;opacity:.5">❤️</div>
+      <h3 style="color:#cfe2ff;margin:0 0 8px;font-family:'Space Grotesk',sans-serif;font-size:20px">No liked articles yet</h3>
+      <p style="font-size:13.5px;line-height:1.6;max-width:300px;margin:0 auto">Like articles in Horoscoping and they'll appear here. When other Cosmo X users like something, you'll see it here too — live.</p>
+      <button class="btn" style="max-width:200px;margin:20px auto 0" onclick="document.querySelector('.nav-btn[data-view=horoscoping]').click()">Start Horoscoping</button>
+    </div>`;
+    return;
+  }
+
+  inner.innerHTML = `<div style="padding:20px 0 10px;max-width:520px;margin:0 auto;width:100%">
+    <div class="welcome-section-title">${items.length} liked article${items.length === 1 ? '' : 's'} from the community</div>
+  </div><div id="personal-cards" style="max-width:520px;margin:0 auto;width:100%"></div>`;
+
+  const container = $('#personal-cards');
+  const articles = items.map(x => x.article);
+  renderFeedCards(container, articles);
+
+  // Reformat cards for the feed view and append a "Liked by ..." line to each
+  container.querySelectorAll('.feed-card').forEach(card => {
+    card.style.height = 'auto';
+    card.style.marginBottom = '16px';
+    card.style.borderRadius = '22px';
+    card.style.scrollSnapAlign = 'none';
+
+    const id = card.dataset.id;
+    const entry = merged[id];
+    if (entry && entry.likers.length) {
+      const names = entry.likers.slice(0, 3).map(l => l.fromName || ('+' + l.from)).join(', ');
+      const extra = entry.likers.length > 3 ? ` +${entry.likers.length - 3} more` : '';
+      const meta = card.querySelector('.news-source');
+      if (meta) {
+        const span = document.createElement('span');
+        span.style.cssText = 'display:block;width:100%;margin-top:8px;font-size:11.5px;color:#ff9db0;font-weight:600;';
+        span.textContent = '❤️ Liked by ' + names + extra;
+        meta.appendChild(span);
+      }
+    }
+  });
+};
+/* ============================================================================
+   GLOBAL KEY HANDLERS
+   ============================================================================ */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (!$('#story-viewer').classList.contains('hidden')) return closeStories();
+    if (!$('#sheet-msg-actions').classList.contains('hidden')) {
+      $('#sheet-msg-actions').classList.add('hidden');
+      msgActionTarget = null;
+      return;
+    }
+    if (!$('#sheet-del-chat').classList.contains('hidden')) {
+      $('#sheet-del-chat').classList.add('hidden');
+      pendingDeleteChat = null;
+      return;
+    }
+    if (!$('#sheet-new').classList.contains('hidden')) return $('#sheet-new').classList.add('hidden');
+    if (!$('#sheet-profile').classList.contains('hidden')) return $('#sheet-profile').classList.add('hidden');
+    if (!$('#chat').classList.contains('hidden')) return $('#chat-back').click();
+  }
+
+  // Up/Down = next/prev card in Horoscoping and Reels (ignored while typing)
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && currentView === 'horoscoping') {
+    e.preventDefault();
+    const feed = $('#horoscope-feed');
+    const cards = feed.querySelectorAll('.feed-card');
+    if (!cards.length) return;
+    const feedRect = feed.getBoundingClientRect();
+    let idx = 0;
+    for (let i = 0; i < cards.length; i++) {
+      const r = cards[i].getBoundingClientRect();
+      if (r.top >= feedRect.top - 20 && r.top < feedRect.top + feedRect.height * 0.5) { idx = i; break; }
+    }
+    const target = e.key === 'ArrowDown'
+      ? Math.min(idx + 1, cards.length - 1)
+      : Math.max(idx - 1, 0);
+    cards[target].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && currentView === 'reels') {
+    e.preventDefault();
+    const feed = $('#reels-feed');
+    const cards = feed.querySelectorAll('.reel-card');
+    if (!cards.length) return;
+    const feedRect = feed.getBoundingClientRect();
+    let idx = 0;
+    for (let i = 0; i < cards.length; i++) {
+      const r = cards[i].getBoundingClientRect();
+      if (r.top >= feedRect.top - 20 && r.top < feedRect.top + feedRect.height * 0.5) { idx = i; break; }
+    }
+    const target = e.key === 'ArrowDown'
+      ? Math.min(idx + 1, cards.length - 1)
+      : Math.max(idx - 1, 0);
+    cards[target].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+});
+
+/* ============================================================================
+   STORY PRUNING  (runs every minute)
+   ============================================================================ */
+setInterval(() => {
+  if (!me) return;
+  const before = DB.stories.length;
+  DB.stories = DB.stories.filter(s => now() - s.at < DAY);
+  if (DB.stories.length !== before) {
+    saveDB();
+    if (typeof renderStories === 'function') renderStories();
+  }
+}, 60000);
+
+/* ============================================================================
+   KEYBOARD SCROLL FOR REELS — wheel smoothing helper
+   (keeps a swipe feeling like one card per gesture on trackpads)
+   ============================================================================ */
+(function attachReelsWheelGuard() {
+  const feed = document.getElementById('reels-feed');
+  if (!feed) return;
+  let locked = false;
+  feed.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) < 30) return;
+    if (locked) { e.preventDefault(); return; }
+    locked = true;
+    setTimeout(() => { locked = false; }, 420);
+  }, { passive: false });
+})();
+
+/* ============================================================================
+   BOOTSTRAP
+   ============================================================================ */
+window.addEventListener('load', () => {
+  initBgCanvas();
+  runSplash();
+});
+</script>
+</body>
+</html>
