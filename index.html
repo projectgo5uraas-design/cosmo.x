@@ -367,26 +367,50 @@ body{background:var(--bg);color:var(--txt);overflow:hidden;font-family:'Inter',s
   .delete-chat-btn{display:grid}
 }
 
-/* ---------- Raw CSS sidebar icons ---------- */
-.css-icon{position:relative;display:inline-block;width:22px;height:22px;flex:0 0 22px}
-.css-icon::before,.css-icon::after{content:"";position:absolute;box-sizing:border-box}
-.icon-chat::before{inset:2px;border:2px solid currentColor;border-radius:7px}
-.icon-chat::after{left:5px;bottom:-1px;width:8px;height:8px;background:currentColor;clip-path:polygon(0 0,100% 0,0 100%)}
-.icon-telescope::before{top:2px;left:3px;width:16px;height:7px;border:2px solid currentColor;border-radius:3px;transform:rotate(-28deg)}
-.icon-telescope::after{bottom:2px;left:9px;width:2px;height:9px;background:currentColor;border-radius:2px}
-.icon-reels::before{inset:2px;border:2px solid currentColor;border-radius:6px}
-.icon-reels::after{left:8px;top:7px;width:0;height:0;border-left:7px solid currentColor;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
-.icon-feed::before{inset:3px;border:2px solid currentColor;border-radius:50%;border-top-color:transparent;transform:rotate(35deg)}
-.icon-feed::after{top:8px;left:8px;width:6px;height:6px;background:currentColor;border-radius:50%}
+/* ---------- Splash v2 ---------- */
+#splash{background:radial-gradient(ellipse at 50% 42%,#0a1830 0%,#04060c 55%,#000 100%)}
+#splash::before,#splash::after{content:"";position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+#splash::before{width:min(72vmin,680px);height:min(72vmin,680px);background:radial-gradient(circle,rgba(47,123,255,.16),transparent 62%);animation:splashBloom 3.6s ease-out both}
+#splash::after{width:min(46vmin,420px);height:min(46vmin,420px);border:1px solid rgba(110,190,255,.12);box-shadow:0 0 90px rgba(34,211,238,.14),inset 0 0 60px rgba(47,123,255,.10);animation:splashHalo 3.2s ease-out both}
+@keyframes splashBloom{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}45%{opacity:1}100%{opacity:.55;transform:translate(-50%,-50%) scale(1.12)}}
+@keyframes splashHalo{0%{opacity:0;transform:translate(-50%,-50%) scale(.65) rotate(0)}100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(24deg)}}
+.splash-brand{font-size:clamp(34px,9vw,54px);animation:titleShimmer 4s linear infinite,brandRise 1.5s cubic-bezier(.16,1,.3,1) both}
+@keyframes brandRise{from{opacity:0;letter-spacing:.7em;filter:blur(14px)}to{opacity:1;letter-spacing:.36em;filter:blur(0)}}
+.splash-content.revealed .splash-tag{animation:tagIn 1.1s .35s forwards}
+.splash-tag{letter-spacing:.62em;color:rgba(150,205,255,.8);text-shadow:0 0 22px rgba(47,123,255,.55)}
 
-/* ---------- WhatsApp-style typing indicator ---------- */
-.typing-indicator{display:inline-flex;align-items:center;gap:5px;color:#7fd18a;font-weight:600;font-size:12px}
-.typing-indicator.hidden{display:none}
-.typing-dots{display:inline-flex;gap:3px}
-.typing-dots i{width:5px;height:5px;border-radius:50%;background:#7fd18a;animation:cxTyping 1.2s infinite ease-in-out}
-.typing-dots i:nth-child(2){animation-delay:.18s}
-.typing-dots i:nth-child(3){animation-delay:.36s}
-@keyframes cxTyping{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+/* ---------- Hidden sidebar + speech bubble nav ---------- */
+.sidebar{display:none!important}
+.app-layout{display:block!important;height:100%;width:100%}
+.main-area{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;flex:none!important}
+#view-chats:not(.hidden){display:flex}
+.bubble-nav{position:fixed;left:22px;bottom:104px;z-index:75;display:flex;flex-direction:column;align-items:flex-start;gap:16px;pointer-events:none}
+.bubble-nav.open{pointer-events:auto}
+.bubble-btn{opacity:0;transform:translateX(-30px) scale(.78);transition:opacity .28s ease,transform .34s cubic-bezier(.2,.9,.3,1.35);display:flex;align-items:center;gap:15px;padding:18px 30px 18px 22px;border:none;border-radius:999px;background:linear-gradient(135deg,rgba(23,44,82,.97),rgba(10,24,48,.97));border:1px solid rgba(110,180,255,.42);color:#eaf4ff;font-family:inherit;font-size:18px;font-weight:650;letter-spacing:.02em;cursor:pointer;box-shadow:0 16px 42px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(18px);position:relative;min-width:210px}
+.bubble-btn .css-icon{width:28px;height:28px;flex:0 0 28px;color:var(--theme-accent,#8fd8ff)}
+.bubble-btn .nav-avatar-wrap{width:28px;height:28px;flex:0 0 28px}
+.bubble-btn .nav-avatar-wrap .avatar{width:28px;height:28px;font-size:10px}
+.bubble-btn::after{content:"";position:absolute;left:14px;bottom:-7px;width:14px;height:14px;background:inherit;border-right:1px solid rgba(110,180,255,.3);border-bottom:1px solid rgba(110,180,255,.3);transform:rotate(45deg);border-radius:0 0 4px 0}
+.bubble-btn .css-icon{width:20px;height:20px;color:#8fd8ff}
+.bubble-nav.open .bubble-btn{opacity:1;transform:translateX(0) scale(1)}
+.bubble-nav.open .bubble-btn:nth-child(1){transition-delay:.02s}
+.bubble-nav.open .bubble-btn:nth-child(2){transition-delay:.06s}
+.bubble-nav.open .bubble-btn:nth-child(3){transition-delay:.10s}
+.bubble-nav.open .bubble-btn:nth-child(4){transition-delay:.14s}
+.bubble-nav.open .bubble-btn:nth-child(5){transition-delay:.18s}
+.bubble-btn:hover{border-color:rgba(34,211,238,.75);box-shadow:0 14px 40px rgba(34,211,238,.22)}
+.bubble-btn.active{background:linear-gradient(135deg,rgba(47,123,255,.95),rgba(20,120,190,.95));border-color:rgba(140,225,255,.7)}
+.bubble-hint{position:fixed;right:16px;bottom:16px;z-index:30;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(140,190,255,.35);pointer-events:none;user-select:none}
+@media (max-width:768px){.bubble-nav{left:14px;bottom:150px}.bubble-hint{display:none}}
+
+/* ---------- Theme + zodiac ---------- */
+:root{--theme-accent:#47a3ff;--theme-soft:rgba(47,123,255,.10)}
+#zodiac-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s ease;pointer-events:none}
+#zodiac-canvas.on{opacity:1}
+.zodiac-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}
+.zodiac-fields label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(160,200,240,.7);display:flex;flex-direction:column;gap:6px}
+.zodiac-fields select,.zodiac-fields input[type=color]{width:100%;height:44px;border-radius:12px;border:1px solid rgba(110,170,255,.28);background:rgba(10,20,38,.9);color:#eaf4ff;padding:0 10px;font-family:inherit;font-size:14px}
+.zodiac-fields input[type=color]{padding:4px;cursor:pointer}
 
 </style>
 </head>
@@ -395,6 +419,7 @@ body{background:var(--bg);color:var(--txt);overflow:hidden;font-family:'Inter',s
 <div class="bg">
   <div class="bg-aurora"></div><div class="bg-aurora-2"></div><div class="bg-aurora-3"></div>
   <canvas id="bg-canvas"></canvas>
+  <canvas id="zodiac-canvas"></canvas>
   <div class="bg-vignette"></div><div class="bg-grain"></div>
 </div>
 
@@ -406,6 +431,15 @@ body{background:var(--bg);color:var(--txt);overflow:hidden;font-family:'Inter',s
   </div>
 </div>
 
+
+<nav class="bubble-nav" id="bubble-nav" aria-label="Navigation">
+  <button class="bubble-btn" data-view="chats"><span class="css-icon icon-chat"></span>Messages</button>
+  <button class="bubble-btn" data-view="horoscoping"><span class="css-icon icon-telescope"></span>Horoscoping</button>
+  <button class="bubble-btn" data-view="reels"><span class="css-icon icon-reels"></span>Reels</button>
+  <button class="bubble-btn" data-view="feed"><span class="css-icon icon-feed"></span>My Feed</button>
+  <button class="bubble-btn" id="bubble-profile"><span class="nav-avatar-wrap"><span id="bubble-avatar" class="avatar">CX</span></span>Profile</button>
+</nav>
+<div class="bubble-hint">Press E · or double-tap</div>
 <div id="transition-overlay" class="hidden"><canvas id="transition-canvas"></canvas></div>
 
 <div id="auth" class="screen hidden">
@@ -441,10 +475,10 @@ body{background:var(--bg);color:var(--txt);overflow:hidden;font-family:'Inter',s
     <aside class="sidebar">
       <div class="sidebar-brand">COSMO <span>X</span></div>
       <nav class="sidebar-nav">
-        <button class="nav-btn active" data-view="chats"><span class="nav-icon css-icon icon-chat" aria-hidden="true"></span><span class="nav-label">Messages</span></button>
-        <button class="nav-btn" data-view="horoscoping"><span class="nav-icon css-icon icon-telescope" aria-hidden="true"></span><span class="nav-label">Horoscoping</span></button>
-        <button class="nav-btn" data-view="reels"><span class="nav-icon css-icon icon-reels" aria-hidden="true"></span><span class="nav-label">Reels</span></button>
-        <button class="nav-btn" data-view="feed"><span class="nav-icon css-icon icon-feed" aria-hidden="true"></span><span class="nav-label">My Feed</span></button>
+        <button class="nav-btn active" data-view="chats"><span class="nav-icon">💬</span><span class="nav-label">Messages</span></button>
+        <button class="nav-btn" data-view="horoscoping"><span class="nav-icon">🔭</span><span class="nav-label">Horoscoping</span></button>
+        <button class="nav-btn" data-view="reels"><span class="nav-icon">🎬</span><span class="nav-label">Reels</span></button>
+        <button class="nav-btn" data-view="feed"><span class="nav-icon">✨</span><span class="nav-label">My Feed</span></button>
         <button class="nav-btn" id="btn-profile"><span class="nav-avatar-wrap"><span id="my-avatar" class="avatar">CX</span></span><span class="nav-label">Profile</span></button>
       </nav>
     </aside>
@@ -495,7 +529,7 @@ body{background:var(--bg);color:var(--txt);overflow:hidden;font-family:'Inter',s
   <header class="chat-head glass">
     <button class="icon-btn" id="chat-back">←</button>
     <div class="avatar sm" id="chat-avatar">?</div>
-    <div class="chat-title"><b id="chat-name">—</b><small id="chat-sub">—</small><small id="chat-typing" class="typing-indicator hidden">typing<span class="typing-dots"><i></i><i></i><i></i></span></small></div>
+    <div class="chat-title"><b id="chat-name">—</b><small id="chat-sub">—</small></div>
     <div class="conn-dot" id="chat-conn"></div>
   </header>
   <div class="msg-list" id="msg-list"></div>
@@ -571,6 +605,22 @@ body{background:var(--bg);color:var(--txt);overflow:hidden;font-family:'Inter',s
     <input id="prof-name" placeholder="Your display name">
     <div class="prof-row"><span>Phone</span><b id="prof-phone">—</b></div>
     <div class="prof-row"><span>Sync</span><b id="prof-sync">—</b></div>
+    <div class="zodiac-fields">
+      <label>Zodiac
+        <select id="prof-zodiac">
+          <option value="">Keep current</option>
+          <option value="aries">Aries</option><option value="taurus">Taurus</option>
+          <option value="gemini">Gemini</option><option value="cancer">Cancer</option>
+          <option value="leo">Leo</option><option value="virgo">Virgo</option>
+          <option value="libra">Libra</option><option value="scorpio">Scorpio</option>
+          <option value="sagittarius">Sagittarius</option><option value="capricorn">Capricorn</option>
+          <option value="aquarius">Aquarius</option><option value="pisces">Pisces</option>
+        </select>
+      </label>
+      <label>Theme colour
+        <input type="color" id="prof-color" value="#2f7bff">
+      </label>
+    </div>
     <button class="btn" id="btn-save-name">Save name</button>
     <button class="btn ghost" id="btn-logout">Log out</button>
   </div>
@@ -839,69 +889,130 @@ function runSplash() {
   function resize() { W = window.innerWidth; H = window.innerHeight; canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   resize(); window.addEventListener('resize', resize);
   const start = performance.now();
-  const T_SHOT = 1100, T_FLASH = 1300, T_XFORM = 2100, T_END = 3400;
-  const xSize = Math.min(window.innerWidth, window.innerHeight) * 0.14;
+  const T_SHOT = 1500, T_FLASH = 1800, T_XFORM = 2900, T_END = 4300;
+  const cx = () => W / 2, cy = () => H / 2;
+  const xSize = Math.min(W, H) * 0.14;
   const xParticles = [];
-  for (let i = 0; i < 80; i++) {
-    const t = i / 80;
+  for (let i = 0; i < 120; i++) {
+    const t = i / 120;
     const isMainDiag = i % 2 === 0;
     const tx = isMainDiag ? W/2 + (t*2-1)*xSize : W/2 + (1-t*2)*xSize;
     const ty = H/2 + (t*2-1)*xSize;
     const angle = Math.random() * Math.PI * 2;
-    const dist = 300 + Math.random() * 400;
-    xParticles.push({ x: W/2 + Math.cos(angle) * dist, y: H/2 + Math.sin(angle) * dist, tx, ty, hue: 190 + Math.random() * 60, size: 1.4 + Math.random() * 1.8 });
+    const dist = 280 + Math.random() * 520;
+    xParticles.push({ x: W/2 + Math.cos(angle) * dist, y: H/2 + Math.sin(angle) * dist, tx, ty, hue: 188 + Math.random() * 64, size: 1.2 + Math.random() * 2.1, tw: Math.random() * 6.28 });
   }
-  const stars = Array.from({ length: 100 }, (_, i) => ({ x: (i * 137.5) % W, y: (i * 73.3) % H, size: 0.6 + (i % 3) * 0.4, phase: Math.random() * 6.28 }));
+  const stars = Array.from({ length: 160 }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, size: 0.4 + Math.random() * 1.1, phase: Math.random() * 6.28, drift: 0.15 + Math.random() * 0.35 }));
+  const dust = Array.from({ length: 45 }, () => ({ a: Math.random() * 6.28, r: 80 + Math.random() * Math.max(W,H)*0.55, sp: 0.0004 + Math.random()*0.0012, size: 0.6 + Math.random()*1.2 }));
   function frame(t) {
     const e = t - start;
     ctx.clearRect(0, 0, W, H);
-    for (const s of stars) {
-      const a = 0.3 + 0.5 * (0.5 + 0.5 * Math.sin(e * 0.003 + s.phase));
-      ctx.fillStyle = `rgba(180, 220, 255, ${a})`;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2); ctx.fill();
+
+    // deep-space nebula wash
+    const neb = ctx.createRadialGradient(W*0.5, H*0.45, 0, W*0.5, H*0.45, Math.max(W,H)*0.7);
+    neb.addColorStop(0, 'rgba(24,74,150,0.16)'); neb.addColorStop(0.5, 'rgba(9,18,42,0.10)'); neb.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
+
+    // stars + slow drift
+    for (const st of stars) {
+      st.y += st.drift;
+      if (st.y > H + 2) st.y = -2;
+      const a = 0.22 + 0.55 * (0.5 + 0.5 * Math.sin(e * 0.0022 + st.phase));
+      ctx.fillStyle = `rgba(180,220,255,${a})`;
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.size, 0, Math.PI * 2); ctx.fill();
     }
+
+    // orbital dust rings
+    for (const d of dust) {
+      const ang = d.a + e * d.sp;
+      const px = W/2 + Math.cos(ang) * d.r;
+      const py = H/2 + Math.sin(ang) * d.r * 0.62;
+      ctx.fillStyle = `rgba(120,200,255,${0.12 + 0.18 * Math.sin(e*0.003 + d.a)})`;
+      ctx.beginPath(); ctx.arc(px, py, d.size, 0, Math.PI*2); ctx.fill();
+    }
+
+    // concentric horizon rings fade in
+    if (e > 300) {
+      const rp = Math.min(1, (e - 300) / 1800);
+      for (let r = 1; r <= 3; r++) {
+        ctx.strokeStyle = `rgba(80,170,255,${0.10 * rp / r})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.ellipse(W/2, H/2, Math.max(W,H)*0.20*r, Math.max(W,H)*0.075*r, 0, 0, Math.PI*2); ctx.stroke();
+      }
+    }
+
     if (e < T_SHOT) {
-      const p = e / T_SHOT, eased = p * p;
-      const s1x = -50 + (W/2 + 50) * eased, s1y = H * 0.1 + (H * 0.4) * eased;
-      drawShootingStar(ctx, s1x - (W * 0.15) * (1 - eased) - 60, s1y - (H * 0.12) * (1 - eased) - 40, s1x, s1y);
-      const s2x = W + 50 - (W/2 + 50) * eased, s2y = H * 0.9 - (H * 0.4) * eased;
-      drawShootingStar(ctx, s2x + (W * 0.15) * (1 - eased) + 60, s2y + (H * 0.12) * (1 - eased) + 40, s2x, s2y);
+      const p = e / T_SHOT, eased = easeOutCubic(p);
+      // twin shooting stars crossing at centre
+      const s1x = -80 + (W/2 + 80) * eased, s1y = H*0.08 + (H*0.42)*eased;
+      drawShootingStar(ctx, s1x - 180*(1-eased) - 40, s1y - 120*(1-eased) - 30, s1x, s1y, 1);
+      const s2x = W + 80 - (W/2 + 80) * eased, s2y = H*0.92 - (H*0.42)*eased;
+      drawShootingStar(ctx, s2x + 180*(1-eased) + 40, s2y + 120*(1-eased) + 30, s2x, s2y, 1);
+      // faint trail sparks
+      if (Math.random() < 0.7) {
+        ctx.fillStyle = 'rgba(160,220,255,0.35)';
+        ctx.beginPath(); ctx.arc(s1x + (Math.random()-0.5)*80, s1y + (Math.random()-0.5)*50, Math.random()*1.6, 0, Math.PI*2); ctx.fill();
+      }
     } else if (e < T_FLASH) {
       const p = (e - T_SHOT) / (T_FLASH - T_SHOT);
-      const g = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W, H) * 0.6 * p);
-      g.addColorStop(0, `rgba(255, 255, 255, ${p})`); g.addColorStop(0.3, `rgba(160, 220, 255, ${p * 0.7})`);
-      g.addColorStop(0.7, `rgba(47, 123, 255, ${p * 0.3})`); g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      const g = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W, H) * 0.62 * Math.max(0.15,p));
+      g.addColorStop(0, `rgba(255,255,255,${p*0.92})`);
+      g.addColorStop(0.25, `rgba(190,235,255,${p*0.72})`);
+      g.addColorStop(0.62, `rgba(47,123,255,${p*0.32})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     } else if (e < T_XFORM) {
       const p = (e - T_FLASH) / (T_XFORM - T_FLASH);
-      if (p < 0.7) { const rp = p / 0.7; ctx.strokeStyle = `rgba(150, 210, 255, ${(1 - rp) * 0.7})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(W/2, H/2, rp * Math.max(W, H) * 0.8, 0, Math.PI * 2); ctx.stroke(); }
+      if (p < 0.75) {
+        const rp = easeOutCubic(p / 0.75);
+        ctx.strokeStyle = `rgba(150,215,255,${(1-rp)*0.75})`;
+        ctx.lineWidth = 3;
+        ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 26;
+        ctx.beginPath(); ctx.arc(W/2, H/2, rp * Math.max(W,H) * 0.78, 0, Math.PI*2); ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
       const ease = easeOutCubic(p);
       for (const p2 of xParticles) {
-        const cx = p2.x + (p2.tx - p2.x) * ease, cy = p2.y + (p2.ty - p2.y) * ease;
-        ctx.shadowColor = `hsla(${p2.hue}, 100%, 70%, 1)`; ctx.shadowBlur = 14;
-        ctx.fillStyle = `hsla(${p2.hue}, 100%, 82%, ${0.5 + 0.5 * ease})`;
-        ctx.beginPath(); ctx.arc(cx, cy, p2.size, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+        const eased = p < 0.35 ? ease * ease * 0.55 : ease;
+        const px = p2.x + (p2.tx - p2.x) * eased, py = p2.y + (p2.ty - p2.y) * eased;
+        const tw = 0.55 + 0.45 * Math.sin(e * 0.006 + p2.tw);
+        ctx.shadowColor = `hsla(${p2.hue},100%,70%,1)`; ctx.shadowBlur = 13;
+        ctx.fillStyle = `hsla(${p2.hue},100%,84%,${(0.45 + 0.55 * ease) * tw})`;
+        ctx.beginPath(); ctx.arc(px, py, p2.size, 0, Math.PI*2); ctx.fill();
+        ctx.shadowBlur = 0;
       }
     } else if (e < T_END) {
-      const pulse = 0.75 + 0.25 * Math.sin(e * 0.008);
-      ctx.strokeStyle = `rgba(120, 210, 255, ${pulse})`; ctx.lineWidth = 4; ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 50 * pulse;
-      ctx.beginPath(); ctx.moveTo(W/2 - xSize, H/2 - xSize); ctx.lineTo(W/2 + xSize, H/2 + xSize); ctx.moveTo(W/2 + xSize, H/2 - xSize); ctx.lineTo(W/2 - xSize, H/2 + xSize); ctx.stroke(); ctx.shadowBlur = 0;
-      for (const p2 of xParticles) { ctx.fillStyle = `hsla(${p2.hue}, 100%, 88%, ${pulse})`; ctx.beginPath(); ctx.arc(p2.tx, p2.ty, p2.size * 1.15, 0, Math.PI * 2); ctx.fill(); }
+      const pulse = 0.7 + 0.3 * Math.sin(e * 0.008);
+      const fade = 1 - Math.max(0, (e - (T_END - 500)) / 500);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = `rgba(130,215,255,${pulse*fade})`;
+      ctx.lineWidth = 4; ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 60 * pulse * fade;
+      ctx.beginPath();
+      ctx.moveTo(W/2 - xSize, H/2 - xSize); ctx.lineTo(W/2 + xSize, H/2 + xSize);
+      ctx.moveTo(W/2 + xSize, H/2 - xSize); ctx.lineTo(W/2 - xSize, H/2 + xSize);
+      ctx.stroke(); ctx.shadowBlur = 0;
+      for (const p2 of xParticles) {
+        const tw = 0.6 + 0.4 * Math.sin(e*0.008 + p2.tw);
+        ctx.fillStyle = `hsla(${p2.hue},100%,88%,${tw*fade})`;
+        ctx.beginPath(); ctx.arc(p2.tx, p2.ty, p2.size * 1.15, 0, Math.PI*2); ctx.fill();
+      }
     } else return;
     requestAnimationFrame(frame);
   }
-  function drawShootingStar(c, tailX, tailY, x, y) {
+  function drawShootingStar(c, tailX, tailY, x, y, alpha) {
     const grad = c.createLinearGradient(tailX, tailY, x, y);
-    grad.addColorStop(0, 'rgba(47, 123, 255, 0)'); grad.addColorStop(0.7, 'rgba(100, 180, 255, 0.6)'); grad.addColorStop(1, 'rgba(230, 245, 255, 1)');
-    c.strokeStyle = grad; c.lineWidth = 3; c.lineCap = 'round';
+    grad.addColorStop(0, 'rgba(47,123,255,0)');
+    grad.addColorStop(0.65, `rgba(120,195,255,${0.55*alpha})`);
+    grad.addColorStop(1, `rgba(240,250,255,${alpha})`);
+    c.strokeStyle = grad; c.lineWidth = 2.6; c.lineCap = 'round';
     c.beginPath(); c.moveTo(tailX, tailY); c.lineTo(x, y); c.stroke();
-    c.shadowColor = '#8fd8ff'; c.shadowBlur = 25; c.fillStyle = '#ffffff';
+    c.shadowColor = '#8fd8ff'; c.shadowBlur = 28; c.fillStyle = '#ffffff';
     c.beginPath(); c.arc(x, y, 3.2, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
   }
   requestAnimationFrame(frame);
-  setTimeout(() => { $('#splash-content').classList.add('revealed'); }, 1900);
-  setTimeout(() => { boot(); $('#splash').classList.add('fade'); }, 3100);
-  setTimeout(() => { $('#splash').classList.add('hidden'); }, 3800);
+  setTimeout(() => { $('#splash-content').classList.add('revealed'); }, 2300);
+  setTimeout(() => { boot(); $('#splash').classList.add('fade'); }, 3900);
+  setTimeout(() => { $('#splash').classList.add('hidden'); }, 4600);
 }
 
 /* ============================================================================
@@ -1115,6 +1226,7 @@ function switchView(name) {
     if (target) target.classList.remove('hidden');
     $$('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
     currentView = name;
+    if (typeof syncBubbleNav === 'function') syncBubbleNav(name);
     if (name === 'horoscoping' && !LS.get(SEARCHES_KEY, []).length) renderHoroscopingWelcome();
     else if (name === 'feed') renderPersonalFeed();
     else if (name === 'reels' && typeof renderReelsFeed === 'function') renderReelsFeed();
@@ -1477,6 +1589,12 @@ function loadDB(phone) {
   DB.groups = DB.groups || {};
   DB.stories = DB.stories || [];
   if (!DB.profile) DB.profile = { phone, name: 'Cosmo ' + phone.slice(-4) };
+  if (!DB.profile.uiVersion) {
+    DB.profile.uiVersion = 2;
+    DB.profile.zodiac = DB.profile.zodiac || '';
+    DB.profile.themeColor = DB.profile.themeColor || '';
+    DB.profile.themeBase = !DB.profile.zodiac && !DB.profile.themeColor;
+  }
   me = DB.profile; me.phone = phone;
 }
 function saveDB() {
@@ -1601,6 +1719,7 @@ function verifyCode() {
   const phone = pending.phone;
   LS.set('cosmox:lastPhone', phone);
   loadDB(phone);
+  if (!me.zodiac && !me.themeColor) applyCosmoTheme({ zodiac: '', themeColor: '' });
   LS.set('cosmox:session', { phone, name: me.name });
   pending = null;
   clearInterval(resendTimer);
@@ -1612,12 +1731,29 @@ function verifyCode() {
 function openApp() {
   $('#auth').classList.add('hidden');
   $('#app').classList.remove('hidden');
+  $$('.view').forEach(v => v.classList.add('hidden'));
+  const chatsView = $('#view-chats');
+  if (chatsView) chatsView.classList.remove('hidden');
+  $$('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === 'chats'));
+  currentView = 'chats';
+  syncBubbleNav('chats');
+  ['sheet-new','sheet-profile','sheet-del-chat','sheet-msg-actions'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.classList.add('hidden');
+  });
+  const chatScreen = document.getElementById('chat'); if (chatScreen) chatScreen.classList.add('hidden');
   setAvatar($('#my-avatar'), me.phone, me.name, me.phone);
   renderStories();
   renderChatList();
   renderHoroscopingWelcome();
   renderReelsFeed();
+  applyCosmoTheme(me);
+  if ($('#bubble-avatar')) setAvatar($('#bubble-avatar'), me.phone, me.name, me.phone);
   connectMQTT();
+  setTimeout(() => {
+    if (currentView !== 'chats') return;
+    const v = $('#view-chats'); if (v) v.classList.remove('hidden');
+    $$('.view:not(#view-chats)').forEach(x => x.classList.add('hidden'));
+  }, 50);
 }
 
 /* ============================================================================
@@ -1649,9 +1785,6 @@ function connectMQTT() {
 
       // NEW: social feed likes — everyone's likes broadcast here
       client.subscribe('cosmox/v1/feedlike/+', { qos: 0 });
-
-      // Typing indicators for direct chats
-      client.subscribe('cosmox/v1/typing/' + me.phone, { qos: 0 });
 
       setTimeout(publishPFP, 800);
     });
@@ -1770,22 +1903,6 @@ function onMQTT(topic, payload) {
     return;
   }
 
-  // ---- Typing indicators ----
-  if (topic.startsWith('cosmox/v1/typing/')) {
-    if (!d.from || d.from === me.phone) return;
-    if (d.action === 'start') {
-      typingPeers[d.from] = now();
-      updateTypingUI();
-      clearTimeout(typingTimers[d.from]);
-      typingTimers[d.from] = setTimeout(() => { delete typingPeers[d.from]; updateTypingUI(); }, 3500);
-    } else {
-      delete typingPeers[d.from];
-      clearTimeout(typingTimers[d.from]);
-      updateTypingUI();
-    }
-    return;
-  }
-
   // ---- Direct messages ----
   if (topic.startsWith('cosmox/v1/dm/')) {
     if (!d.id || d.from === me.phone) return;
@@ -1823,28 +1940,6 @@ function onMQTT(topic, payload) {
     return;
   }
 }
-/* ============================================================================
-   TYPING INDICATOR
-   ============================================================================ */
-const typingPeers = {};
-const typingTimers = {};
-
-function updateTypingUI() {
-  const el = $('#chat-typing');
-  if (!el) return;
-  const active = currentConvo && currentConvo.type === 'dm' && typingPeers[currentConvo.id];
-  el.classList.toggle('hidden', !active);
-}
-
-function publishTyping(action) {
-  if (!client || !connected || !currentConvo || currentConvo.type !== 'dm') return;
-  try {
-    client.publish('cosmox/v1/typing/' + currentConvo.id, JSON.stringify({
-      from: me.phone, action, at: now()
-    }), { qos: 0 });
-  } catch {}
-}
-
 /* ============================================================================
    CHAT — data helpers
    ============================================================================ */
@@ -2030,7 +2125,6 @@ function openConvo(ref) {
 
 $('#chat-back').onclick = () => {
   $('#chat').classList.add('hidden');
-  updateTypingUI();
   currentConvo = null;
   replyContext = null;
   updateReplyPreview();
@@ -2130,31 +2224,8 @@ $('#btn-send-msg').onclick = () => {
   inp.value = '';
   inp.focus();
 };
-let typingSent = false, typingStopTimer = null;
-
-$('#msg-input').addEventListener('input', () => {
-  if ($('#msg-input').value.trim()) {
-    if (!typingSent) { publishTyping('start'); typingSent = true; }
-    clearTimeout(typingStopTimer);
-    typingStopTimer = setTimeout(() => {
-      typingSent = false;
-      publishTyping('stop');
-    }, 2500);
-  } else if (typingSent) {
-    typingSent = false;
-    clearTimeout(typingStopTimer);
-    publishTyping('stop');
-  }
-});
-
 $('#msg-input').addEventListener('keydown', e => {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    typingSent = false;
-    clearTimeout(typingStopTimer);
-    publishTyping('stop');
-    $('#btn-send-msg').click();
-  }
+  if (e.key === 'Enter') { e.preventDefault(); $('#btn-send-msg').click(); }
 });
 
 /* ============================================================================
@@ -2412,6 +2483,8 @@ $('#btn-profile').onclick = () => {
   $('#prof-phone').textContent = '+' + me.phone;
   $('#prof-sync').textContent = connected ? 'Connected' : 'Offline';
   $('#btn-remove-pfp').style.display = getPFP(me.phone) ? 'block' : 'none';
+  if ($('#prof-zodiac')) $('#prof-zodiac').value = me.zodiac || '';
+  if ($('#prof-color')) $('#prof-color').value = me.themeColor || '#2f7bff';
   $('#sheet-profile').classList.remove('hidden');
 };
 $('#sheet-profile').addEventListener('click', e => {
@@ -2448,6 +2521,14 @@ $('#btn-save-name').onclick = () => {
   if (!n) return;
   me.name = n;
   DB.profile.name = n;
+  const z = $('#prof-zodiac') ? $('#prof-zodiac').value : '';
+  const c = $('#prof-color') ? $('#prof-color').value : '';
+  me.zodiac = z || '';
+  me.themeColor = z ? (c || '#2f7bff') : '';
+  me.themeBase = !me.zodiac;
+  DB.profile.zodiac = me.zodiac;
+  DB.profile.themeColor = me.themeColor;
+  applyCosmoTheme(me);
   saveDB();
   LS.set('cosmox:session', { phone: me.phone, name: n });
   setAvatar($('#my-avatar'), me.phone, me.name, me.phone);
@@ -2455,7 +2536,7 @@ $('#btn-save-name').onclick = () => {
   renderChatList();
   publishPFP();
   $('#sheet-profile').classList.add('hidden');
-  toast('✅', 'Updated', n);
+  toast('✅', 'Profile updated', me.zodiac ? (ZODIAC_LABELS[me.zodiac] || 'Theme saved') : n);
 };
 
 $('#btn-logout').onclick = () => {
@@ -2969,6 +3050,175 @@ setInterval(() => {
     setTimeout(() => { locked = false; }, 420);
   }, { passive: false });
 })();
+
+
+
+['prof-zodiac','prof-color'].forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('input', () => {
+    const z = document.getElementById('prof-zodiac')?.value || '';
+    const c = document.getElementById('prof-color')?.value || '';
+    applyCosmoTheme({ zodiac: z, themeColor: c });
+  });
+});
+
+/* ============================================================================
+   THEME + ZODIAC CONSTELLATIONS
+   ============================================================================ */
+const ZODIAC_STARS = {
+  aries:[[.12,.62],[.26,.48],[.36,.54],[.46,.38],[.58,.30],[.72,.36],[.84,.26]],
+  taurus:[[.10,.36],[.22,.44],[.34,.52],[.50,.48],[.66,.56],[.78,.44],[.88,.32],[.52,.72],[.42,.64]],
+  gemini:[[.18,.16],[.30,.30],[.44,.44],[.34,.62],[.48,.78],[.66,.18],[.74,.40],[.62,.60],[.78,.82]],
+  cancer:[[.10,.30],[.26,.22],[.42,.34],[.58,.28],[.72,.42],[.86,.54],[.40,.62],[.30,.78]],
+  leo:[[.12,.38],[.24,.30],[.38,.36],[.52,.42],[.64,.34],[.76,.44],[.86,.58],[.50,.66],[.38,.78]],
+  virgo:[[.12,.26],[.24,.38],[.36,.30],[.50,.44],[.64,.38],[.76,.50],[.88,.64],[.42,.58],[.34,.74],[.58,.76]],
+  libra:[[.10,.26],[.26,.34],[.42,.28],[.58,.36],[.72,.30],[.84,.42],[.30,.60],[.50,.70],[.70,.62]],
+  scorpio:[[.08,.32],[.20,.40],[.32,.34],[.44,.46],[.56,.58],[.68,.52],[.78,.66],[.88,.60],[.62,.28]],
+  sagittarius:[[.12,.22],[.26,.28],[.38,.40],[.52,.48],[.66,.56],[.78,.64],[.86,.74],[.42,.26],[.56,.34]],
+  capricorn:[[.10,.30],[.22,.22],[.36,.30],[.48,.44],[.62,.54],[.74,.66],[.86,.58],[.50,.72]],
+  aquarius:[[.08,.42],[.22,.34],[.36,.42],[.50,.50],[.64,.42],[.78,.48],[.90,.38],[.36,.66],[.56,.72]],
+  pisces:[[.10,.28],[.24,.38],[.38,.50],[.52,.58],[.66,.48],[.78,.36],[.88,.24],[.34,.22],[.62,.72]]
+};
+const ZODIAC_LABELS = {aries:'Aries',taurus:'Taurus',gemini:'Gemini',cancer:'Cancer',leo:'Leo',virgo:'Virgo',libra:'Libra',scorpio:'Scorpio',sagittarius:'Sagittarius',capricorn:'Capricorn',aquarius:'Aquarius',pisces:'Pisces'};
+
+function applyCosmoTheme(profile) {
+  const p = profile || me || {};
+  const color = p.themeColor || '';
+  const z = p.zodiac || '';
+  const bg = document.querySelector('.bg');
+  const root = document.documentElement;
+  if (color) {
+    root.style.setProperty('--cyan', color);
+    root.style.setProperty('--theme-accent', color);
+    root.style.setProperty('--theme-soft', hexToRgba(color, .12));
+    const c = mixHex(color, '#000000', .55);
+    const c2 = mixHex(color, '#ffffff', .18);
+    const c3 = mixHex(color, '#000000', .25);
+    if (bg) bg.style.background = `radial-gradient(ellipse at 50% 0%, ${hexToRgba(color,.28)} 0%, ${hexToRgba(c,.90)} 46%, #03060d 100%)`;
+    const a1 = document.querySelector('.bg-aurora');
+    const a2 = document.querySelector('.bg-aurora-2');
+    const a3 = document.querySelector('.bg-aurora-3');
+    if (a1) a1.style.background = `conic-gradient(from 0deg, ${hexToRgba(c3,.95)} 0deg, ${hexToRgba(c,.85)} 70deg, #04060c 150deg, ${hexToRgba(color,.85)} 230deg, ${hexToRgba(c2,.7)} 290deg, ${hexToRgba(c3,.95)} 360deg)`;
+    if (a2) a2.style.background = `conic-gradient(from 180deg, ${hexToRgba(c3,.9)} 0deg, ${hexToRgba(color,.8)} 90deg, #04060c 180deg, ${hexToRgba(c,.8)} 270deg, ${hexToRgba(c3,.9)} 360deg)`;
+    if (a3) a3.style.background = `radial-gradient(circle at 30% 40%, ${hexToRgba(c2,.26)} 0%, ${hexToRgba(color,.16)} 30%, transparent 60%), radial-gradient(circle at 70% 60%, ${hexToRgba(c,.22)} 0%, transparent 50%)`;
+    document.body.style.background = `#03060d`;
+  } else {
+    root.style.removeProperty('--cyan');
+    root.style.removeProperty('--theme-accent');
+    root.style.removeProperty('--theme-soft');
+    if (bg) { bg.style.background = ''; bg.style.backgroundColor = ''; }
+    for (const sel of ['.bg-aurora','.bg-aurora-2','.bg-aurora-3']) {
+      const el = document.querySelector(sel); if (el) { el.style.background = ''; el.style.opacity = ''; el.style.filter = ''; }
+    }
+    document.body.style.background = '#04060c';
+  }
+  const zc = $('#zodiac-canvas');
+  if (zc) zc.classList.toggle('on', !!z);
+  if (z) startZodiac(z, color || '#47a3ff');
+  else stopZodiac();
+}
+
+function mixHex(hex, withHex, amount) {
+  const parse = h => { const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h || ''); return m ? [parseInt(m[1],16),parseInt(m[2],16),parseInt(m[3],16)] : [47,123,255]; };
+  const a = parse(hex), b = parse(withHex);
+  return '#' + a.map((v,i) => Math.round(v + (b[i]-v)*amount).toString(16).padStart(2,'0')).join('');
+}
+function hexToRgba(hex, a) {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '');
+  if (!m) return `rgba(47,123,255,${a})`;
+  return `rgba(${parseInt(m[1],16)},${parseInt(m[2],16)},${parseInt(m[3],16)},${a})`;
+}
+
+let zodiacRAF = null;
+function stopZodiac() {
+  if (zodiacRAF) cancelAnimationFrame(zodiacRAF);
+  zodiacRAF = null;
+  const c = $('#zodiac-canvas'); if (c) c.getContext('2d').clearRect(0,0,c.width,c.height);
+}
+function startZodiac(sign, color) {
+  stopZodiac();
+  const pts = ZODIAC_STARS[sign]; if (!pts) return;
+  const canvas = $('#zodiac-canvas'); if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let W, H;
+  function resize() { W = innerWidth; H = innerHeight; canvas.width = W*dpr; canvas.height = H*dpr; canvas.style.width = W+'px'; canvas.style.height = H+'px'; ctx.setTransform(dpr,0,0,dpr,0,0); }
+  resize(); addEventListener('resize', resize);
+  const t0 = performance.now();
+  function draw(t) {
+    const e = t - t0;
+    ctx.clearRect(0,0,W,H);
+    const scale = Math.min(W,H) * 0.62;
+    const ox = W/2 - scale/2, oy = H/2 - scale/2;
+    const swayX = Math.sin(e*0.00022)*10, swayY = Math.cos(e*0.00018)*8;
+    const rot = e * 0.000035;
+    const cosR = Math.cos(rot), sinR = Math.sin(rot);
+    const ptsPx = pts.map(([x,y],i)=>{
+      const dx=(x-.5)*scale, dy=(y-.5)*scale;
+      return {x: W/2 + dx*cosR - dy*sinR + swayX, y: H/2 + dx*sinR + dy*cosR + swayY, ph: i*1.7};
+    });
+    ctx.lineWidth = 1.2; ctx.strokeStyle = hexToRgba(color, .34);
+    ctx.shadowColor = color; ctx.shadowBlur = 16;
+    for (let i=0;i<ptsPx.length-1;i++) {
+      if (i === 4) continue;
+      ctx.beginPath(); ctx.moveTo(ptsPx[i].x, ptsPx[i].y); ctx.lineTo(ptsPx[i+1].x, ptsPx[i+1].y); ctx.stroke();
+    }
+    for (const p of ptsPx) {
+      const tw = 0.55 + 0.45*Math.sin(e*0.002 + p.ph);
+      ctx.fillStyle = hexToRgba(color, tw);
+      ctx.beginPath(); ctx.arc(p.x,p.y, 2.4 + tw*1.2, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.9)';
+      ctx.beginPath(); ctx.arc(p.x,p.y, 1.1, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    zodiacRAF = requestAnimationFrame(draw);
+  }
+  zodiacRAF = requestAnimationFrame(draw);
+}
+
+/* ============================================================================
+   SPEECH BUBBLE NAV
+   ============================================================================ */
+const bubbleNav = $('#bubble-nav');
+function toggleBubbleNav(force) {
+  if (!bubbleNav) return;
+  const open = typeof force === 'boolean' ? force : !bubbleNav.classList.contains('open');
+  bubbleNav.classList.toggle('open', open);
+}
+function syncBubbleNav(name) {
+  $$('.bubble-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+}
+$$('.bubble-btn[data-view]').forEach(b => b.addEventListener('click', () => {
+  const target = document.querySelector(`.nav-btn[data-view="${b.dataset.view}"]`);
+  if (target) target.click();
+  syncBubbleNav(b.dataset.view);
+  toggleBubbleNav(false);
+  blip(760);
+}));
+const bubbleProfile = $('#bubble-profile');
+if (bubbleProfile) bubbleProfile.addEventListener('click', () => {
+  $('#btn-profile').click();
+  toggleBubbleNav(false);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key.toLowerCase() === 'e' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
+    e.preventDefault();
+    toggleBubbleNav();
+  }
+  if (e.key === 'Escape') toggleBubbleNav(false);
+});
+
+let lastTap = 0;
+document.addEventListener('touchend', e => {
+  if (e.target.closest('button,input,textarea,select,a,[contenteditable]')) return;
+  const nowT = Date.now();
+  if (nowT - lastTap < 330) { toggleBubbleNav(); lastTap = 0; }
+  else lastTap = nowT;
+}, { passive: true });
 
 /* ============================================================================
    BOOTSTRAP
