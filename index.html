@@ -412,6 +412,58 @@ body{background:var(--bg);color:var(--txt);overflow:hidden;font-family:'Inter',s
 .zodiac-fields select,.zodiac-fields input[type=color]{width:100%;height:44px;border-radius:12px;border:1px solid rgba(110,170,255,.28);background:rgba(10,20,38,.9);color:#eaf4ff;padding:0 10px;font-family:inherit;font-size:14px}
 .zodiac-fields input[type=color]{padding:4px;cursor:pointer}
 
+
+/* group settings, nicknames, invite, typing bubble */
+.group-bg-layer{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;opacity:.42;pointer-events:none}
+.chat-head,.msg-list,.composer-wrap{position:relative;z-index:2}
+.sheet-option{text-align:left;margin:6px 0}
+.nickname-list{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:8px 0 14px}
+.nickname-row{display:flex;align-items:center;gap:10px}
+.nickname-row .avatar{width:34px;height:34px;font-size:11px;flex:0 0 34px}
+.nickname-row input{flex:1;min-width:0}
+.invite-pop{position:fixed;inset:0;z-index:210;display:grid;place-items:center;background:rgba(2,6,14,.66);backdrop-filter:blur(8px);padding:22px}
+.invite-card{width:min(92vw,420px);border-radius:24px;padding:24px;text-align:center;animation:inviteIn .35s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes inviteIn{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+.invite-icon{width:58px;height:58px;margin:0 auto 12px;border-radius:18px;display:grid;place-items:center;background:var(--theme-soft,rgba(47,123,255,.14));border:1px solid var(--stroke)}
+.invite-icon .css-icon{width:28px;height:28px;color:var(--theme-accent,#8fd8ff)}
+.invite-card b{display:block;font-size:19px;margin-bottom:6px}
+.invite-card p{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.45}
+.invite-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.typing-bubble{position:absolute;left:18px;bottom:96px;z-index:4;display:flex;align-items:center;gap:9px;padding:10px 15px;border-radius:16px 16px 16px 4px;background:rgba(18,31,54,.93);border:1px solid var(--stroke);font-size:12px;color:var(--muted);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.typing-bubble .typing-dots i{background:var(--typing-color,#47a3ff)}
+.typing-bubble.hidden{display:none}
+body.themed .btn,body.themed .send-btn,body.themed .fab,body.themed .bubble-btn.active,body.themed .tab.active,body.themed .trend-chip:hover{
+  background:linear-gradient(135deg,var(--theme-accent),var(--theme-deep,#1a48c9))!important;
+  border-color:var(--theme-accent)!important;
+  color:#fff!important;
+}
+body.themed .bubble-btn{border-color:var(--theme-accent)}
+body.themed .bubble-btn:hover{box-shadow:0 14px 40px var(--theme-soft,rgba(47,123,255,.22))}
+body.themed .chat-item:hover{background:var(--theme-soft,rgba(47,123,255,.10))}
+body.themed .nav-btn.active{background:linear-gradient(90deg,var(--theme-soft,rgba(47,123,255,.2)),transparent)!important;color:#fff}
+body.themed .status i,body.themed .conn-dot.on{background:var(--theme-accent)}
+body.themed .msg.me .msg-body{text-shadow:none;background:linear-gradient(135deg,var(--theme-accent),var(--theme-deep,#1a48c9));color:#fff}
+
+
+/* raw CSS icons */
+.css-icon{position:relative;display:inline-block;width:22px;height:22px;flex:0 0 22px}
+.css-icon::before,.css-icon::after{content:"";position:absolute;box-sizing:border-box}
+.icon-chat::before{inset:2px;border:2px solid currentColor;border-radius:7px}
+.icon-chat::after{left:5px;bottom:-1px;width:8px;height:8px;background:currentColor;clip-path:polygon(0 0,100% 0,0 100%)}
+.icon-telescope::before{top:2px;left:3px;width:16px;height:7px;border:2px solid currentColor;border-radius:3px;transform:rotate(-28deg)}
+.icon-telescope::after{bottom:2px;left:9px;width:2px;height:9px;background:currentColor;border-radius:2px}
+.icon-reels::before{inset:2px;border:2px solid currentColor;border-radius:6px}
+.icon-reels::after{left:8px;top:7px;width:0;height:0;border-left:7px solid currentColor;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
+.icon-feed::before{inset:3px;border:2px solid currentColor;border-radius:50%;border-top-color:transparent;transform:rotate(35deg)}
+.icon-feed::after{top:8px;left:8px;width:6px;height:6px;background:currentColor;border-radius:50%}
+.typing-indicator{display:inline-flex;align-items:center;gap:5px;color:var(--theme-accent,#7fd18a);font-weight:600;font-size:12px}
+.typing-indicator.hidden{display:none}
+.typing-dots{display:inline-flex;gap:3px}
+.typing-dots i{width:5px;height:5px;border-radius:50%;background:var(--typing-color,#7fd18a);animation:cxTyping 1.2s infinite ease-in-out}
+.typing-dots i:nth-child(2){animation-delay:.18s}
+.typing-dots i:nth-child(3){animation-delay:.36s}
+@keyframes cxTyping{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+
 </style>
 </head>
 <body>
@@ -526,13 +578,16 @@ body{background:var(--bg);color:var(--txt);overflow:hidden;font-family:'Inter',s
   </div>
 </div>
 <div id="chat" class="screen overlay hidden">
+  <div class="group-bg-layer" id="group-bg-layer"></div>
   <header class="chat-head glass">
     <button class="icon-btn" id="chat-back">←</button>
     <div class="avatar sm" id="chat-avatar">?</div>
-    <div class="chat-title"><b id="chat-name">—</b><small id="chat-sub">—</small></div>
+    <div class="chat-title"><b id="chat-name">—</b><small id="chat-sub">—</small><small id="chat-typing" class="typing-indicator hidden">typing<span class="typing-dots"><i></i><i></i><i></i></span></small></div>
+    <button class="icon-btn hidden" id="btn-group-menu" title="Group settings">⋯</button>
     <div class="conn-dot" id="chat-conn"></div>
   </header>
   <div class="msg-list" id="msg-list"></div>
+  <div class="typing-bubble hidden" id="typing-bubble"><span class="typing-dots"><i></i><i></i><i></i></span><span id="typing-bubble-name">typing…</span></div>
   <div class="composer-wrap">
     <div class="reply-preview hidden" id="reply-preview">
       <div class="reply-preview-content"><b id="reply-preview-name"></b><span id="reply-preview-text"></span></div>
@@ -545,6 +600,42 @@ body{background:var(--bg);color:var(--txt);overflow:hidden;font-family:'Inter',s
     </div>
   </div>
   <input type="file" id="file-input" accept="video/*,audio/*,image/*" hidden>
+  <input type="file" id="group-pfp-input" accept="image/*" hidden>
+  <input type="file" id="group-bg-input" accept="image/*" hidden>
+</div>
+
+
+<div class="sheet-wrap hidden" id="sheet-group-menu">
+  <div class="sheet glass">
+    <div class="grabber"></div>
+    <h3 class="sheet-title">Group settings</h3>
+    <button class="btn ghost sheet-option" id="btn-group-photo">Change group photo</button>
+    <button class="btn ghost sheet-option" id="btn-group-background">Change group background</button>
+    <button class="btn ghost sheet-option" id="btn-group-nicknames">Member nicknames</button>
+    <button class="btn" id="btn-group-menu-close">Done</button>
+  </div>
+</div>
+
+<div class="sheet-wrap hidden" id="sheet-nicknames">
+  <div class="sheet glass">
+    <div class="grabber"></div>
+    <h3 class="sheet-title">Member nicknames</h3>
+    <div id="nickname-list" class="nickname-list"></div>
+    <button class="btn" id="btn-save-nicknames">Save nicknames</button>
+    <button class="btn ghost" id="btn-cancel-nicknames">Cancel</button>
+  </div>
+</div>
+
+<div class="invite-pop hidden" id="group-invite-pop">
+  <div class="invite-card glass">
+    <div class="invite-icon"><span class="css-icon icon-chat"></span></div>
+    <b id="invite-title">Group invitation</b>
+    <p id="invite-text">Someone wants to add you to a group.</p>
+    <div class="invite-actions">
+      <button class="btn ghost" id="invite-decline">Decline</button>
+      <button class="btn" id="invite-accept">Join group</button>
+    </div>
+  </div>
 </div>
 
 <div id="story-viewer" class="hidden">
@@ -1742,13 +1833,14 @@ function openApp() {
   });
   const chatScreen = document.getElementById('chat'); if (chatScreen) chatScreen.classList.add('hidden');
   setAvatar($('#my-avatar'), me.phone, me.name, me.phone);
-  renderStories();
-  renderChatList();
-  renderHoroscopingWelcome();
-  renderReelsFeed();
-  applyCosmoTheme(me);
-  if ($('#bubble-avatar')) setAvatar($('#bubble-avatar'), me.phone, me.name, me.phone);
+  // Connect first so a rendering issue can never leave the app stuck on "connecting"
   connectMQTT();
+  try { renderStories(); } catch (err) { console.error('stories', err); }
+  try { renderChatList(); } catch (err) { console.error('chats', err); }
+  try { renderHoroscopingWelcome(); } catch (err) { console.error('horoscoping', err); }
+  try { renderReelsFeed(); } catch (err) { console.error('reels', err); }
+  try { applyCosmoTheme(me); } catch (err) { console.error('theme', err); }
+  if ($('#bubble-avatar')) setAvatar($('#bubble-avatar'), me.phone, me.name, me.phone);
   setTimeout(() => {
     if (currentView !== 'chats') return;
     const v = $('#view-chats'); if (v) v.classList.remove('hidden');
@@ -1759,16 +1851,37 @@ function openApp() {
 /* ============================================================================
    MQTT CONNECTION
    ============================================================================ */
+const MQTT_BROKERS = [
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt',
+  'wss://test.mosquitto.org:8081/mqtt'
+];
+let mqttBrokerIndex = 0;
+let mqttFallbackTimer = null;
+
 function connectMQTT() {
   if (typeof mqtt === 'undefined') { setStatus(false, 'local only'); return; }
   try {
-    client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+    clearTimeout(mqttFallbackTimer);
+    const brokerUrl = MQTT_BROKERS[mqttBrokerIndex % MQTT_BROKERS.length];
+    const brokerLabel = brokerUrl.includes('emqx') ? 'EMQX' : brokerUrl.includes('hivemq') ? 'HiveMQ' : 'Mosquitto';
+    setStatus(false, 'connecting · ' + brokerLabel);
+    client = mqtt.connect(brokerUrl, {
       clientId: 'cosmox_' + me.phone + '_' + Math.random().toString(16).slice(2, 8),
-      keepalive: 30, reconnectPeriod: 4000, connectTimeout: 10000, clean: true
+      keepalive: 30, reconnectPeriod: 0, connectTimeout: 8000, clean: true
     });
+    mqttFallbackTimer = setTimeout(() => {
+      if (!connected) {
+        setStatus(false, 'trying another broker');
+        try { client.end(true); } catch {}
+        mqttBrokerIndex++;
+        connectMQTT();
+      }
+    }, 9000);
 
     client.on('connect', () => {
       connected = true;
+      clearTimeout(mqttFallbackTimer);
       setStatus(true, 'synced');
 
       // Existing topics
@@ -1779,9 +1892,12 @@ function connectMQTT() {
       client.subscribe('cosmox/v1/groupinvite/' + me.phone + '/+', { qos: 0 });
 
       // Group messages (only for groups we're in)
-      Object.keys(DB.groups || {}).forEach(gid =>
-        client.subscribe('cosmox/v1/groupmsg/' + gid, { qos: 0 })
-      );
+      client.subscribe('cosmox/v1/typing/' + me.phone, { qos: 0 });
+      Object.keys(DB.groups || {}).forEach(gid => {
+        client.subscribe('cosmox/v1/groupmsg/' + gid, { qos: 0 });
+        client.subscribe('cosmox/v1/groupmeta/' + gid, { qos: 0 });
+        client.subscribe('cosmox/v1/grouptyping/' + gid, { qos: 0 });
+      });
 
       // NEW: social feed likes — everyone's likes broadcast here
       client.subscribe('cosmox/v1/feedlike/+', { qos: 0 });
@@ -1790,8 +1906,14 @@ function connectMQTT() {
     });
 
     client.on('reconnect', () => setStatus(false, 'reconnecting'));
-    client.on('close', () => { connected = false; setStatus(false, 'offline'); });
-    client.on('error', () => setStatus(false, 'offline'));
+    client.on('close', () => { connected = false; if (!connected) setStatus(false, 'offline · ' + brokerLabel); });
+    client.on('error', () => {
+      connected = false;
+      setStatus(false, 'switching broker');
+      try { client.end(true); } catch {}
+      clearTimeout(mqttFallbackTimer);
+      setTimeout(() => { mqttBrokerIndex++; connectMQTT(); }, 500);
+    });
     client.on('message', onMQTT);
   } catch { setStatus(false, 'local only'); }
 }
@@ -1830,18 +1952,55 @@ function onMQTT(topic, payload) {
     return;
   }
 
-  // ---- Group invitations ----
+  // ---- Group invitations (ask before joining) ----
   if (topic.startsWith('cosmox/v1/groupinvite/')) {
     if (!d.groupId || !d.members || !d.members.includes(me.phone) || DB.groups[d.groupId]) return;
-    DB.groups[d.groupId] = {
-      id: d.groupId, name: d.name || 'Group', members: d.members,
-      createdBy: d.createdBy, msgs: [], lastAt: now(), unread: 0
-    };
+    showGroupInvite(d);
+    return;
+  }
+
+  // ---- Group metadata updates (photo, background, nicknames) ----
+  if (topic.startsWith('cosmox/v1/groupmeta/')) {
+    const gid = topic.split('/').pop();
+    const group = DB.groups[gid];
+    if (!group || !d) return;
+    if (d.name) group.name = d.name;
+    if (d.members) group.members = d.members;
+    if (d.pfp !== undefined) group.pfp = d.pfp;
+    if (d.bg !== undefined) group.bg = d.bg;
+    if (d.nicknames) group.nicknames = d.nicknames;
     saveDB();
-    if (client && connected) client.subscribe('cosmox/v1/groupmsg/' + d.groupId, { qos: 0 });
     renderChatList();
-    blip(620);
-    toast('👥', 'Added to ' + (d.name || 'a group'), 'by ' + (d.createdByName || ('+' + d.createdBy)));
+    if (currentConvo && currentConvo.type === 'group' && currentConvo.id === gid) openGroupHeader();
+    return;
+  }
+
+  // ---- Group typing ----
+  if (topic.startsWith('cosmox/v1/grouptyping/')) {
+    const gid = topic.split('/').pop();
+    if (!d.from || d.from === me.phone) return;
+    if (d.action === 'start') {
+      typingPeers[gid] = { at: now(), color: d.color || '#47a3ff', name: d.name || ('+' + d.from) };
+      updateTypingUI();
+      clearTimeout(typingTimers[gid]);
+      typingTimers[gid] = setTimeout(() => { delete typingPeers[gid]; updateTypingUI(); }, 3500);
+    } else {
+      delete typingPeers[gid]; clearTimeout(typingTimers[gid]); updateTypingUI();
+    }
+    return;
+  }
+
+  // ---- Direct typing ----
+  if (topic.startsWith('cosmox/v1/typing/')) {
+    if (!d.from || d.from === me.phone) return;
+    if (d.action === 'start') {
+      typingPeers[d.from] = { at: now(), color: d.color || '#47a3ff', name: d.name || ('+' + d.from) };
+      updateTypingUI();
+      clearTimeout(typingTimers[d.from]);
+      typingTimers[d.from] = setTimeout(() => { delete typingPeers[d.from]; updateTypingUI(); }, 3500);
+    } else {
+      delete typingPeers[d.from]; clearTimeout(typingTimers[d.from]); updateTypingUI();
+    }
     return;
   }
 
@@ -1941,6 +2100,41 @@ function onMQTT(topic, payload) {
   }
 }
 /* ============================================================================
+   TYPING STATE
+   ============================================================================ */
+const typingPeers = {};
+const typingTimers = {};
+
+function typingKey() {
+  if (!currentConvo) return null;
+  return currentConvo.type === 'dm' ? currentConvo.id : currentConvo.id;
+}
+function updateTypingUI() {
+  const key = typingKey();
+  const info = key ? typingPeers[key] : null;
+  const color = info?.color || getComputedStyle(document.documentElement).getPropertyValue('--theme-accent') || '#47a3ff';
+  const head = $('#chat-typing');
+  if (head) head.classList.toggle('hidden', !info);
+  const bubble = $('#typing-bubble');
+  if (bubble) {
+    bubble.classList.toggle('hidden', !info);
+    bubble.style.setProperty('--typing-color', color);
+    const nameEl = $('#typing-bubble-name');
+    if (nameEl) nameEl.textContent = currentConvo?.type === 'group' && info
+      ? `${info.name || 'Someone'} is typing…`
+      : 'typing…';
+  }
+}
+function publishTyping(action) {
+  if (!client || !connected || !currentConvo) return;
+  const payload = { from: me.phone, name: me.name, action, color: me.themeColor || '#47a3ff', at: now() };
+  try {
+    if (currentConvo.type === 'dm') client.publish('cosmox/v1/typing/' + currentConvo.id, JSON.stringify(payload), { qos: 0 });
+    else client.publish('cosmox/v1/grouptyping/' + currentConvo.id, JSON.stringify(payload), { qos: 0 });
+  } catch {}
+}
+
+/* ============================================================================
    CHAT — data helpers
    ============================================================================ */
 function ensureChat(phone) {
@@ -1997,8 +2191,11 @@ function renderChatList() {
       : last.type === 'audio' ? '🎵 Audio'
       : '📎 File';
     const isGroup = r.type === 'group';
+    const groupObj = isGroup ? DB.groups[r.id] : null;
     const avatarHTML = isGroup
-      ? `<div class="avatar" style="background:${groupAvatarBg(r.id)}">${esc(groupInitials(r.name))}</div>`
+      ? (groupObj && groupObj.pfp
+          ? `<div class="avatar" style="background:url('${groupObj.pfp}') center/cover no-repeat"></div>`
+          : `<div class="avatar" style="background:${groupAvatarBg(r.id)}">${esc(groupInitials(r.name))}</div>`)
       : `<div class="avatar" style="${avatarStyleStr(r.phone, r.name)}">${avatarTextStr(r.phone, r.name)}</div>`;
     const senderPrefix = last.from === me.phone ? 'You: ' : (isGroup ? (last.fromName || '+' + last.from) + ': ' : '');
     const badge = isGroup ? `<span class="badge">GROUP</span>` : '';
@@ -2108,13 +2305,9 @@ function openConvo(ref) {
     $('#chat-name').textContent = convo.name;
     $('#chat-sub').textContent = '+' + convo.phone;
   } else {
-    const av = $('#chat-avatar');
-    av.style.backgroundImage = 'none';
-    av.style.background = groupAvatarBg(convo.id);
-    av.textContent = groupInitials(convo.name);
-    $('#chat-name').textContent = convo.name;
-    $('#chat-sub').textContent = convo.members.length + ' members';
+    openGroupHeader();
   }
+  $('#btn-group-menu').classList.toggle('hidden', ref.type !== 'group');
 
   $('#chat-conn').classList.toggle('on', connected);
   $('#chat').classList.remove('hidden');
@@ -2131,6 +2324,129 @@ $('#chat-back').onclick = () => {
   renderChatList();
 };
 
+
+/* ============================================================================
+   GROUP HEADER / SETTINGS
+   ============================================================================ */
+function openGroupHeader() {
+  const convo = getConvo();
+  if (!convo || currentConvo.type !== 'group') return;
+  const av = $('#chat-avatar');
+  if (convo.pfp) {
+    av.textContent = ''; av.style.background = `url('${convo.pfp}') center/cover no-repeat`;
+  } else {
+    av.style.backgroundImage = 'none';
+    av.style.background = groupAvatarBg(convo.id);
+    av.textContent = groupInitials(convo.name);
+  }
+  $('#chat-name').textContent = convo.name;
+  $('#chat-sub').textContent = convo.members.length + ' members';
+  const layer = $('#group-bg-layer');
+  if (layer) layer.style.backgroundImage = convo.bg ? `url('${convo.bg}')` : 'none';
+  updateTypingUI();
+}
+
+function publishGroupMeta(extra = {}) {
+  if (!client || !connected || !currentConvo || currentConvo.type !== 'group') return;
+  const g = DB.groups[currentConvo.id]; if (!g) return;
+  const payload = { id: g.id, name: g.name, members: g.members, pfp: g.pfp || null, bg: g.bg || null, nicknames: g.nicknames || {}, ...extra };
+  try { client.publish('cosmox/v1/groupmeta/' + g.id, JSON.stringify(payload), { qos: 0, retain: true }); } catch {}
+}
+
+$('#btn-group-menu').onclick = () => $('#sheet-group-menu').classList.remove('hidden');
+$('#btn-group-menu-close').onclick = () => $('#sheet-group-menu').classList.add('hidden');
+$('#sheet-group-menu').addEventListener('click', e => { if (e.target.id === 'sheet-group-menu') $('#sheet-group-menu').classList.add('hidden'); });
+
+$('#btn-group-photo').onclick = () => { $('#sheet-group-menu').classList.add('hidden'); $('#group-pfp-input').click(); };
+$('#btn-group-background').onclick = () => { $('#sheet-group-menu').classList.add('hidden'); $('#group-bg-input').click(); };
+
+$('#group-pfp-input').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f || !currentConvo || currentConvo.type !== 'group') return;
+  if (!f.type.startsWith('image/')) return;
+  try {
+    const data = await readImageResized(f, 300, 0.82);
+    const g = DB.groups[currentConvo.id]; g.pfp = data; saveDB();
+    openGroupHeader(); renderChatList(); publishGroupMeta({ pfp: data });
+    toast('✅', 'Group photo updated', 'Shared with members');
+  } catch { toast('⚠️', 'Could not read image', 'Try another'); }
+});
+
+$('#group-bg-input').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f || !currentConvo || currentConvo.type !== 'group') return;
+  if (!f.type.startsWith('image/')) return;
+  try {
+    const data = await readImageResized(f, 900, 0.62);
+    const g = DB.groups[currentConvo.id]; g.bg = data; saveDB();
+    openGroupHeader(); publishGroupMeta({ bg: data });
+    toast('✅', 'Group background updated', 'Shared with members');
+  } catch { toast('⚠️', 'Could not read image', 'Try another'); }
+});
+
+$('#btn-group-nicknames').onclick = () => {
+  const g = getConvo(); if (!g) return;
+  $('#sheet-group-menu').classList.add('hidden');
+  const rows = g.members.map(p => {
+    const nick = (g.nicknames && g.nicknames[p]) || '';
+    return `<div class="nickname-row" data-phone="${esc(p)}">
+      <div class="avatar" style="${avatarStyleStr(p, '+'+p)}">${esc(avatarTextStr(p, '+'+p))}</div>
+      <input class="nick-input" data-phone="${esc(p)}" value="${esc(nick)}" placeholder="${p === me.phone ? 'Your nickname' : '+'+p}">
+    </div>`;
+  }).join('');
+  $('#nickname-list').innerHTML = rows;
+  $('#sheet-nicknames').classList.remove('hidden');
+};
+
+$('#btn-save-nicknames').onclick = () => {
+  const g = getConvo(); if (!g) return;
+  g.nicknames = g.nicknames || {};
+  $$('#nickname-list .nick-input').forEach(inp => {
+    const p = inp.dataset.phone, v = inp.value.trim();
+    if (v) g.nicknames[p] = v; else delete g.nicknames[p];
+  });
+  saveDB();
+  $('#sheet-nicknames').classList.add('hidden');
+  renderMessages(); renderChatList(); publishGroupMeta({ nicknames: g.nicknames });
+  toast('✅', 'Nicknames saved', 'Visible to the group');
+};
+$('#btn-cancel-nicknames').onclick = () => $('#sheet-nicknames').classList.add('hidden');
+
+/* ============================================================================
+   GROUP INVITATIONS
+   ============================================================================ */
+let pendingGroupInvite = null;
+function showGroupInvite(d) {
+  pendingGroupInvite = d;
+  $('#invite-title').textContent = d.name || 'Group invitation';
+  $('#invite-text').textContent = `${d.createdByName || ('+' + d.createdBy)} wants to invite you to this group.`;
+  $('#group-invite-pop').classList.remove('hidden');
+  blip(620);
+}
+$('#invite-decline').onclick = () => {
+  pendingGroupInvite = null;
+  $('#group-invite-pop').classList.add('hidden');
+  toast('👋', 'Invitation declined', 'You were not added');
+};
+$('#invite-accept').onclick = () => {
+  const d = pendingGroupInvite; if (!d) return;
+  DB.groups[d.groupId] = {
+    id: d.groupId, name: d.name || 'Group', members: d.members,
+    createdBy: d.createdBy, msgs: [], lastAt: now(), unread: 0
+  };
+  saveDB();
+  if (client && connected) {
+    client.subscribe('cosmox/v1/groupmsg/' + d.groupId, { qos: 0 });
+    client.subscribe('cosmox/v1/groupmeta/' + d.groupId, { qos: 0 });
+    client.subscribe('cosmox/v1/grouptyping/' + d.groupId, { qos: 0 });
+  }
+  pendingGroupInvite = null;
+  $('#group-invite-pop').classList.add('hidden');
+  renderChatList();
+  openConvo({ type: 'group', id: d.groupId });
+  toast('🎉', 'Joined ' + (d.name || 'group'), 'You can start chatting');
+};
+
 /* ============================================================================
    RENDER MESSAGES
    ============================================================================ */
@@ -2145,7 +2461,8 @@ async function renderMessages() {
     let inner = '';
 
     if (isGroup && !mine) {
-      inner += `<div class="msg-sender">${esc(m.fromName || ('+' + m.from))}</div>`;
+      const nick = (convo.nicknames && convo.nicknames[m.from]) || m.fromName || ('+' + m.from);
+      inner += `<div class="msg-sender">${esc(nick)}</div>`;
     }
     if (m.replyTo) {
       inner += `<div class="msg-reply-quote"><b>${esc(m.replyTo.fromName)}</b><span>${esc(m.replyTo.preview)}</span></div>`;
@@ -2224,8 +2541,22 @@ $('#btn-send-msg').onclick = () => {
   inp.value = '';
   inp.focus();
 };
+let typingSent = false, typingStopTimer = null;
+function stopTypingSignal() {
+  if (!typingSent) return;
+  typingSent = false;
+  clearTimeout(typingStopTimer);
+  publishTyping('stop');
+}
+$('#msg-input').addEventListener('input', () => {
+  if ($('#msg-input').value.trim()) {
+    if (!typingSent) { typingSent = true; publishTyping('start'); }
+    clearTimeout(typingStopTimer);
+    typingStopTimer = setTimeout(stopTypingSignal, 2200);
+  } else stopTypingSignal();
+});
 $('#msg-input').addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); $('#btn-send-msg').click(); }
+  if (e.key === 'Enter') { e.preventDefault(); stopTypingSignal(); $('#btn-send-msg').click(); }
 });
 
 /* ============================================================================
@@ -2443,6 +2774,8 @@ function createGroup(name, memberPhones) {
 
   if (client && connected) {
     client.subscribe('cosmox/v1/groupmsg/' + groupId, { qos: 0 });
+    client.subscribe('cosmox/v1/groupmeta/' + groupId, { qos: 0 });
+    client.subscribe('cosmox/v1/grouptyping/' + groupId, { qos: 0 });
     client.publish(
       'cosmox/v1/groupmeta/' + groupId,
       JSON.stringify({ id: groupId, name, members, createdBy: me.phone, createdByName: me.name }),
@@ -2517,26 +2850,28 @@ $('#btn-remove-pfp').onclick = () => {
 };
 
 $('#btn-save-name').onclick = () => {
-  const n = ($('#prof-name').value || '').trim();
-  if (!n) return;
+  const entered = ($('#prof-name').value || '').trim();
+  const n = entered || me.name || ('Cosmo ' + me.phone.slice(-4));
   me.name = n;
   DB.profile.name = n;
   const z = $('#prof-zodiac') ? $('#prof-zodiac').value : '';
   const c = $('#prof-color') ? $('#prof-color').value : '';
   me.zodiac = z || '';
-  me.themeColor = z ? (c || '#2f7bff') : '';
-  me.themeBase = !me.zodiac;
+  me.themeColor = c || '';
+  me.themeBase = !me.zodiac && !me.themeColor;
   DB.profile.zodiac = me.zodiac;
   DB.profile.themeColor = me.themeColor;
-  applyCosmoTheme(me);
+  DB.profile.uiVersion = 2;
   saveDB();
+  try { applyCosmoTheme(me); } catch (err) { console.error('theme apply failed', err); }
   LS.set('cosmox:session', { phone: me.phone, name: n });
   setAvatar($('#my-avatar'), me.phone, me.name, me.phone);
-  renderStories();
-  renderChatList();
-  publishPFP();
+  try { renderStories(); } catch {}
+  try { renderChatList(); } catch {}
+  try { publishPFP(); } catch {}
   $('#sheet-profile').classList.add('hidden');
-  toast('✅', 'Profile updated', me.zodiac ? (ZODIAC_LABELS[me.zodiac] || 'Theme saved') : n);
+  const label = me.zodiac ? (me.zodiac.charAt(0).toUpperCase() + me.zodiac.slice(1)) : (me.themeColor ? 'Theme saved' : n);
+  toast('✅', 'Profile updated', label);
 };
 
 $('#btn-logout').onclick = () => {
@@ -3089,12 +3424,14 @@ function applyCosmoTheme(profile) {
   const bg = document.querySelector('.bg');
   const root = document.documentElement;
   if (color) {
-    root.style.setProperty('--cyan', color);
-    root.style.setProperty('--theme-accent', color);
-    root.style.setProperty('--theme-soft', hexToRgba(color, .12));
     const c = mixHex(color, '#000000', .55);
     const c2 = mixHex(color, '#ffffff', .18);
     const c3 = mixHex(color, '#000000', .25);
+    root.style.setProperty('--cyan', color);
+    root.style.setProperty('--theme-accent', color);
+    root.style.setProperty('--theme-soft', hexToRgba(color, .12));
+    root.style.setProperty('--theme-deep', c);
+    document.body.classList.add('themed');
     if (bg) bg.style.background = `radial-gradient(ellipse at 50% 0%, ${hexToRgba(color,.28)} 0%, ${hexToRgba(c,.90)} 46%, #03060d 100%)`;
     const a1 = document.querySelector('.bg-aurora');
     const a2 = document.querySelector('.bg-aurora-2');
@@ -3112,11 +3449,13 @@ function applyCosmoTheme(profile) {
       const el = document.querySelector(sel); if (el) { el.style.background = ''; el.style.opacity = ''; el.style.filter = ''; }
     }
     document.body.style.background = '#04060c';
+    document.body.classList.remove('themed');
+    root.style.removeProperty('--theme-deep');
   }
   const zc = $('#zodiac-canvas');
   if (zc) zc.classList.toggle('on', !!z);
-  if (z) startZodiac(z, color || '#47a3ff');
-  else stopZodiac();
+  try { if (z) startZodiac(z, color || '#47a3ff'); else stopZodiac(); }
+  catch (err) { console.error('constellation failed', err); }
 }
 
 function mixHex(hex, withHex, amount) {
