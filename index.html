@@ -386,11 +386,11 @@ body{background:var(--bg);color:var(--txt);overflow:hidden;font-family:'Inter',s
 #view-chats:not(.hidden){display:flex}
 .bubble-nav{position:fixed;left:22px;bottom:104px;z-index:75;display:flex;flex-direction:column;align-items:flex-start;gap:16px;pointer-events:none}
 .bubble-nav.open{pointer-events:auto}
-.bubble-btn{opacity:0;transform:translateX(-30px) scale(.78);transition:opacity .28s ease,transform .34s cubic-bezier(.2,.9,.3,1.35);display:flex;align-items:center;gap:15px;padding:18px 30px 18px 22px;border:none;border-radius:999px;background:linear-gradient(135deg,rgba(23,44,82,.97),rgba(10,24,48,.97));border:1px solid rgba(110,180,255,.42);color:#eaf4ff;font-family:inherit;font-size:18px;font-weight:650;letter-spacing:.02em;cursor:pointer;box-shadow:0 16px 42px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(18px);position:relative;min-width:210px}
+.bubble-btn{background:var(--bubble-bg,linear-gradient(135deg,rgba(23,44,82,.97),rgba(10,24,48,.97)))!important;border-color:var(--bubble-border,rgba(110,180,255,.42))!important;opacity:0;transform:translateX(-30px) scale(.78);transition:opacity .28s ease,transform .34s cubic-bezier(.2,.9,.3,1.35);display:flex;align-items:center;gap:15px;padding:18px 30px 18px 22px;border:none;border-radius:999px;background:linear-gradient(135deg,rgba(23,44,82,.97),rgba(10,24,48,.97));border:1px solid rgba(110,180,255,.42);color:#eaf4ff;font-family:inherit;font-size:18px;font-weight:650;letter-spacing:.02em;cursor:pointer;box-shadow:0 16px 42px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(18px);position:relative;min-width:210px}
 .bubble-btn .css-icon{width:28px;height:28px;flex:0 0 28px;color:var(--theme-accent,#8fd8ff)}
 .bubble-btn .nav-avatar-wrap{width:28px;height:28px;flex:0 0 28px}
 .bubble-btn .nav-avatar-wrap .avatar{width:28px;height:28px;font-size:10px}
-.bubble-btn::after{content:"";position:absolute;left:14px;bottom:-7px;width:14px;height:14px;background:inherit;border-right:1px solid rgba(110,180,255,.3);border-bottom:1px solid rgba(110,180,255,.3);transform:rotate(45deg);border-radius:0 0 4px 0}
+.bubble-btn::after{content:"";position:absolute;left:14px;bottom:-7px;width:14px;height:14px;background:var(--bubble-tail,#172c52);border-right:1px solid var(--bubble-border,rgba(110,180,255,.3));border-bottom:1px solid var(--bubble-border,rgba(110,180,255,.3));transform:rotate(45deg);border-radius:0 0 4px 0}
 .bubble-btn .css-icon{width:20px;height:20px;color:#8fd8ff}
 .bubble-nav.open .bubble-btn{opacity:1;transform:translateX(0) scale(1)}
 .bubble-nav.open .bubble-btn:nth-child(1){transition-delay:.02s}
@@ -437,12 +437,15 @@ body.themed .btn,body.themed .send-btn,body.themed .fab,body.themed .bubble-btn.
   border-color:var(--theme-accent)!important;
   color:#fff!important;
 }
-body.themed .bubble-btn{border-color:var(--theme-accent)}
+body.themed .bubble-btn{background:linear-gradient(135deg,var(--theme-accent),var(--theme-deep,#1a48c9))!important;border-color:var(--theme-accent)!important;color:#fff!important}
+body.themed .bubble-btn::after{background:var(--theme-accent)!important;border-color:var(--theme-accent)!important}
 body.themed .bubble-btn:hover{box-shadow:0 14px 40px var(--theme-soft,rgba(47,123,255,.22))}
 body.themed .chat-item:hover{background:var(--theme-soft,rgba(47,123,255,.10))}
 body.themed .nav-btn.active{background:linear-gradient(90deg,var(--theme-soft,rgba(47,123,255,.2)),transparent)!important;color:#fff}
 body.themed .status i,body.themed .conn-dot.on{background:var(--theme-accent)}
-body.themed .msg.me .msg-body{text-shadow:none;background:linear-gradient(135deg,var(--theme-accent),var(--theme-deep,#1a48c9));color:#fff}
+body.themed .msg.me{background:linear-gradient(135deg,var(--theme-accent),var(--theme-deep,#1a48c9))!important;color:#fff!important;box-shadow:0 8px 26px var(--theme-soft,rgba(47,123,255,.34))!important}
+body.themed .msg.me .msg-body{background:none!important;color:#fff!important;text-shadow:none}
+body.themed .msg.me .t{color:rgba(255,255,255,.72)!important}
 
 
 /* raw CSS icons */
@@ -712,6 +715,7 @@ body.themed .msg.me .msg-body{text-shadow:none;background:linear-gradient(135deg
         <input type="color" id="prof-color" value="#2f7bff">
       </label>
     </div>
+    <small id="theme-status" style="display:block;margin:-4px 0 12px;color:var(--muted);font-size:11px;letter-spacing:.08em">Theme: base</small>
     <button class="btn" id="btn-save-name">Save name</button>
     <button class="btn ghost" id="btn-logout">Log out</button>
   </div>
@@ -3394,7 +3398,8 @@ setInterval(() => {
   el.addEventListener('input', () => {
     const z = document.getElementById('prof-zodiac')?.value || '';
     const c = document.getElementById('prof-color')?.value || '';
-    applyCosmoTheme({ zodiac: z, themeColor: c });
+    paintThemeDirect(c);
+    try { applyCosmoTheme({ zodiac: z, themeColor: c }); } catch (err) { console.error(err); }
   });
 });
 
@@ -3417,6 +3422,34 @@ const ZODIAC_STARS = {
 };
 const ZODIAC_LABELS = {aries:'Aries',taurus:'Taurus',gemini:'Gemini',cancer:'Cancer',leo:'Leo',virgo:'Virgo',libra:'Libra',scorpio:'Scorpio',sagittarius:'Sagittarius',capricorn:'Capricorn',aquarius:'Aquarius',pisces:'Pisces'};
 
+function paintThemeDirect(color) {
+  if (!color) {
+    ['--theme-accent','--theme-deep','--bubble-bg','--bubble-tail','--bubble-border'].forEach(v => document.documentElement.style.removeProperty(v));
+    document.querySelectorAll('.bubble-btn').forEach(b => { b.style.background = ''; b.style.borderColor = ''; });
+    document.querySelectorAll('.btn, .send-btn, .fab').forEach(b => { b.style.background = ''; b.style.borderColor = ''; b.style.color = ''; });
+    const st = document.getElementById('theme-status'); if (st) st.textContent = 'Theme: base';
+    return;
+  }
+  const deep = mixHex(color, '#000000', .5);
+  document.documentElement.style.setProperty('--theme-accent', color);
+  document.documentElement.style.setProperty('--theme-deep', deep);
+  document.documentElement.style.setProperty('--bubble-bg', `linear-gradient(135deg, ${color}, ${deep})`);
+  document.documentElement.style.setProperty('--bubble-tail', color);
+  document.documentElement.style.setProperty('--bubble-border', color);
+  document.querySelectorAll('.bubble-btn').forEach(b => {
+    b.style.setProperty('background', `linear-gradient(135deg, ${color}, ${deep})`, 'important');
+    b.style.setProperty('border-color', color, 'important');
+    b.style.setProperty('color', '#fff', 'important');
+  });
+  document.querySelectorAll('.btn, .send-btn, .fab').forEach(b => {
+    b.style.setProperty('background', `linear-gradient(135deg, ${color}, ${deep})`, 'important');
+    b.style.setProperty('border-color', color, 'important');
+    b.style.setProperty('color', '#fff', 'important');
+  });
+  document.body.classList.add('themed');
+  const st = document.getElementById('theme-status'); if (st) st.textContent = 'Theme applied: ' + color;
+}
+
 function applyCosmoTheme(profile) {
   const p = profile || me || {};
   const color = p.themeColor || '';
@@ -3431,6 +3464,9 @@ function applyCosmoTheme(profile) {
     root.style.setProperty('--theme-accent', color);
     root.style.setProperty('--theme-soft', hexToRgba(color, .12));
     root.style.setProperty('--theme-deep', c);
+    root.style.setProperty('--bubble-bg', `linear-gradient(135deg, ${color}, ${c})`);
+    root.style.setProperty('--bubble-tail', color);
+    root.style.setProperty('--bubble-border', color);
     document.body.classList.add('themed');
     if (bg) bg.style.background = `radial-gradient(ellipse at 50% 0%, ${hexToRgba(color,.28)} 0%, ${hexToRgba(c,.90)} 46%, #03060d 100%)`;
     const a1 = document.querySelector('.bg-aurora');
@@ -3450,7 +3486,11 @@ function applyCosmoTheme(profile) {
     }
     document.body.style.background = '#04060c';
     document.body.classList.remove('themed');
+    paintThemeDirect('');
     root.style.removeProperty('--theme-deep');
+    root.style.removeProperty('--bubble-bg');
+    root.style.removeProperty('--bubble-tail');
+    root.style.removeProperty('--bubble-border');
   }
   const zc = $('#zodiac-canvas');
   if (zc) zc.classList.toggle('on', !!z);
