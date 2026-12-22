@@ -1865,61 +1865,47 @@ let mqttFallbackTimer = null;
 
 function connectMQTT() {
   if (typeof mqtt === 'undefined') { setStatus(false, 'local only'); return; }
+  if (client) { try { client.end(true); } catch {} }
+  connected = false;
+  setStatus(false, 'connecting');
   try {
-    clearTimeout(mqttFallbackTimer);
-    const brokerUrl = MQTT_BROKERS[mqttBrokerIndex % MQTT_BROKERS.length];
-    const brokerLabel = brokerUrl.includes('emqx') ? 'EMQX' : brokerUrl.includes('hivemq') ? 'HiveMQ' : 'Mosquitto';
-    setStatus(false, 'connecting · ' + brokerLabel);
-    client = mqtt.connect(brokerUrl, {
-      clientId: 'cosmox_' + me.phone + '_' + Math.random().toString(16).slice(2, 8),
-      keepalive: 30, reconnectPeriod: 0, connectTimeout: 8000, clean: true
+    client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+      clientId: 'cosmox_' + me.phone + '_' + Math.random().toString(16).slice(2, 10),
+      keepalive: 30,
+      reconnectPeriod: 4000,
+      connectTimeout: 12000,
+      clean: true
     });
-    mqttFallbackTimer = setTimeout(() => {
-      if (!connected) {
-        setStatus(false, 'trying another broker');
-        try { client.end(true); } catch {}
-        mqttBrokerIndex++;
-        connectMQTT();
-      }
-    }, 9000);
 
     client.on('connect', () => {
       connected = true;
-      clearTimeout(mqttFallbackTimer);
       setStatus(true, 'synced');
-
-      // Existing topics
-      ['dm/' + me.phone, 'stories/+', 'pfp/+', 'storylike/+', 'storycomment/+']
-        .forEach(t => client.subscribe('cosmox/v1/' + t, { qos: 0 }));
-
-      // Group invitations
-      client.subscribe('cosmox/v1/groupinvite/' + me.phone + '/+', { qos: 0 });
-
-      // Group messages (only for groups we're in)
-      client.subscribe('cosmox/v1/typing/' + me.phone, { qos: 0 });
+      const subs = [
+        'dm/' + me.phone,
+        'groupinvite/' + me.phone + '/+',
+        'typing/' + me.phone,
+        'stories/+', 'pfp/+', 'storylike/+', 'storycomment/+', 'feedlike/+'
+      ];
       Object.keys(DB.groups || {}).forEach(gid => {
-        client.subscribe('cosmox/v1/groupmsg/' + gid, { qos: 0 });
-        client.subscribe('cosmox/v1/groupmeta/' + gid, { qos: 0 });
-        client.subscribe('cosmox/v1/grouptyping/' + gid, { qos: 0 });
+        subs.push('groupmsg/' + gid, 'groupmeta/' + gid, 'grouptyping/' + gid);
       });
-
-      // NEW: social feed likes — everyone's likes broadcast here
-      client.subscribe('cosmox/v1/feedlike/+', { qos: 0 });
-
-      setTimeout(publishPFP, 800);
+      subs.forEach(t => client.subscribe('cosmox/v1/' + t, { qos: 1 }));
     });
 
-    client.on('reconnect', () => setStatus(false, 'reconnecting'));
-    client.on('close', () => { connected = false; if (!connected) setStatus(false, 'offline · ' + brokerLabel); });
-    client.on('error', () => {
+    client.on('reconnect', () => { connected = false; setStatus(false, 'reconnecting'); });
+    client.on('offline', () => { connected = false; setStatus(false, 'offline'); });
+    client.on('close', () => { connected = false; setStatus(false, 'offline'); });
+    client.on('error', err => {
       connected = false;
-      setStatus(false, 'switching broker');
-      try { client.end(true); } catch {}
-      clearTimeout(mqttFallbackTimer);
-      setTimeout(() => { mqttBrokerIndex++; connectMQTT(); }, 500);
+      setStatus(false, 'connection error');
+      console.error('MQTT error:', err);
     });
     client.on('message', onMQTT);
-  } catch { setStatus(false, 'local only'); }
+  } catch (err) {
+    connected = false;
+    setStatus(false, 'local only');
+    console.error(err);
+  }
 }
 
 function setStatus(on, label) {
@@ -2440,9 +2426,9 @@ $('#invite-accept').onclick = () => {
   };
   saveDB();
   if (client && connected) {
-    client.subscribe('cosmox/v1/groupmsg/' + d.groupId, { qos: 0 });
-    client.subscribe('cosmox/v1/groupmeta/' + d.groupId, { qos: 0 });
-    client.subscribe('cosmox/v1/grouptyping/' + d.groupId, { qos: 0 });
+    client.subscribe('cosmox/v1/groupmsg/' + d.groupId, { qos: 1 });
+    client.subscribe('cosmox/v1/groupmeta/' + d.groupId, { qos: 1 });
+    client.subscribe('cosmox/v1/grouptyping/' + d.groupId, { qos: 1 });
   }
   pendingGroupInvite = null;
   $('#group-invite-pop').classList.add('hidden');
@@ -2698,7 +2684,7 @@ function publishGroupMsg(gid, msg) {
   };
   const data = JSON.stringify(payload);
   if (data.length > BROKER_MAX_JSON) { toast('📴', 'Too large to sync', 'Saved locally'); return; }
-  client.publish('cosmox/v1/groupmsg/' + gid, data, { qos: 0 });
+  client.publish('cosmox/v1/groupmsg/' + gid, data, { qos: 1 });
 }
 
 function publishPFP() {
@@ -2783,19 +2769,19 @@ function createGroup(name, memberPhones) {
     client.publish(
       'cosmox/v1/groupmeta/' + groupId,
       JSON.stringify({ id: groupId, name, members, createdBy: me.phone, createdByName: me.name }),
-      { qos: 0, retain: true }
+      { qos: 1, retain: true }
     );
     memberPhones.forEach(m => {
       client.publish(
         'cosmox/v1/groupinvite/' + m + '/' + groupId,
         JSON.stringify({ groupId, name, members, createdBy: me.phone, createdByName: me.name }),
-        { qos: 0, retain: true }
+        { qos: 1, retain: true }
       );
     });
     const sys = { id: uid(), from: me.phone, fromName: me.name, type: 'text', body: `created group "${name}"`, at: now() };
     group.msgs.push(sys);
     group.lastAt = sys.at;
-    client.publish('cosmox/v1/groupmsg/' + groupId, JSON.stringify(sys), { qos: 0 });
+    client.publish('cosmox/v1/groupmsg/' + groupId, JSON.stringify(sys), { qos: 1 });
   }
 
   saveDB();
